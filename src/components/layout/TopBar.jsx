@@ -13,7 +13,8 @@ import { Button } from '@/components/ui/button'
 import AppearanceMenu from '@/components/ui/AppearanceMenu'
 import { ARC_DURATIONS, ARC_DEFAULT_FOCUS_MIN, arcEndDate, arcInfo } from '@/lib/winterArc'
 
-const ROUND = 'relative flex h-11 w-11 items-center justify-center rounded-full bg-[var(--bg-card)] text-[var(--text-secondary)] shadow-[var(--shadow-card)] transition-colors hover:text-[var(--text-primary)]'
+// Boutons posés sur la barre en verre : fond translucide, sans ombre propre.
+const ROUND = 'relative flex h-11 w-11 items-center justify-center rounded-full bg-[rgba(var(--ink),0.07)] text-[var(--text-secondary)] transition-[color,transform] hover:text-[var(--text-primary)] active:scale-90'
 
 function CountBadge({ count, color = 'var(--red-deep)' }) {
   if (!count) return null
@@ -185,7 +186,7 @@ function WinterArcMenu() {
           title={arc.active ? `Winter Arc · jour ${arc.dayIndex}/${arc.totalDays}` : 'Activer le Winter Arc'}
         >
           <Snowflake size={17} className={arc.active ? 'animate-[spin_12s_linear_infinite]' : ''} />
-          {arc.active && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[#93c5fd] ring-2 ring-[var(--bg-sidebar)]" />}
+          {arc.active && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[#93c5fd] ring-2 ring-[var(--bg-surface)]" />}
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72 p-4">
@@ -299,12 +300,12 @@ export default function TopBar({ onOpenPalette, onNavigate, timer }) {
   const gmail = useGmail()
   const name = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Moi'
   return (
-    <header className="mb-4 flex items-center gap-2 rounded-[26px] sm:gap-3 bg-[var(--bg-sidebar)] px-3 py-2.5 sm:px-4">
+    <header className="liquid-glass sticky top-3 z-40 mb-4 flex items-center gap-2 rounded-[26px] px-3 py-2.5 sm:gap-3 sm:px-4">
       <button
         type="button"
         onClick={onOpenPalette}
         aria-label="Rechercher"
-        className="flex h-11 w-11 shrink-0 items-center justify-center gap-3 rounded-full bg-[var(--bg-card)] text-left text-sm text-[var(--text-tertiary)] shadow-[var(--shadow-card)] transition-colors hover:text-[var(--text-secondary)] sm:w-auto sm:min-w-0 sm:flex-1 sm:justify-start sm:px-4 sm:max-w-md"
+        className="flex h-11 w-11 shrink-0 items-center justify-center gap-3 rounded-full bg-[rgba(var(--ink),0.07)] text-left text-sm text-[var(--text-tertiary)] transition-colors hover:text-[var(--text-secondary)] sm:w-auto sm:min-w-0 sm:flex-1 sm:justify-start sm:px-4 sm:max-w-md"
       >
         <Search size={17} className="shrink-0" />
         <span className="hidden flex-1 truncate sm:block">Rechercher une tâche, un client, une page…</span>

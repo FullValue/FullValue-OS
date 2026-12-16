@@ -15,7 +15,8 @@ export default async function handler(req, res) {
     const userId = await resolveOwnerId(db)
     const ctx = { db, userId, actorLabel: 'Cron' }
     const { state } = await readState(ctx)
-    const brief = await sendBrief(ctx, state)
+    // Un brief en échec ne doit pas empêcher le récapitulatif des décisions.
+    const brief = await sendBrief(ctx, state).catch(err => ({ error: err.message }))
     return res.status(200).json({ brief, ...(await sendDigest(ctx, state)) })
   } catch (err) {
     return res.status(500).json({ error: err.message })

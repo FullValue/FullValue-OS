@@ -9,6 +9,8 @@ export function Toaster({ theme = 'light', ...props }) {
       theme={theme}
       position="bottom-right"
       offset={20}
+      // Téléphone : au-dessus de la barre d'onglets flottante.
+      mobileOffset={{ bottom: 'calc(92px + env(safe-area-inset-bottom))', left: 12, right: 12 }}
       gap={8}
       toastOptions={{
         style: {

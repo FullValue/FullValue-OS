@@ -115,8 +115,8 @@ function McpCard({ origin }) {
         <p className="text-xs text-[var(--text-tertiary)]">Connecte-toi à ton compte (pas le mode local) pour créer des jetons.</p>
       ) : (
         <>
-          <form onSubmit={create} className="flex gap-2">
-            <Input value={label} onChange={e => setLabel(e.target.value)} placeholder="Nom de l'IA (Claude, ChatGPT…)" className="h-9 text-xs" />
+          <form onSubmit={create} className="flex flex-wrap gap-2">
+            <Input value={label} onChange={e => setLabel(e.target.value)} placeholder="Nom de l'IA (Claude, ChatGPT…)" className="h-9 min-w-[140px] flex-1 text-xs" />
             <select value={scope} onChange={e => setScope(e.target.value)} aria-label="Profil du jeton"
               className="h-9 rounded-lg border px-2 text-xs" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-soft)', color: 'var(--text-primary)' }}>
               {Object.entries(SCOPES).map(([id, s]) => <option key={id} value={id}>{s.label}</option>)}

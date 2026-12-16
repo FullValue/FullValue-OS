@@ -114,7 +114,7 @@ export default function Journee({ onStartTask, onNavigate, onOpenPalette, timer 
             {nextPrayer && <span className="text-[var(--pink-deep)]">· {nextPrayer.label} dans {nextPrayer.until}</span>}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button size="lg" onClick={onOpenPalette}><Plus size={16} /> Nouvelle tâche</Button>
           <Button size="lg" variant="outline" onClick={() => onNavigate('revue')}>Revue hebdo</Button>
         </div>

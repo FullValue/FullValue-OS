@@ -166,7 +166,7 @@ function MobileNav({ activePage, setActivePage, timerRunning, inboxCount, menuBa
       className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex items-end justify-center gap-2.5 px-3 sm:hidden"
       style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}
     >
-      <nav aria-label="Navigation" className="liquid-glass pointer-events-auto flex h-16 min-w-0 max-w-[340px] flex-1 items-stretch rounded-full p-1.5">
+      <nav aria-label="Navigation" className="liquid-glass pointer-events-auto relative flex h-16 min-w-0 max-w-[340px] flex-1 items-stretch rounded-full p-1.5">
         {tabs.map(({ id, label, Icon, badge }) => {
           const isMenu = id === 'menu'
           const isActive = isMenu ? !inTabs : activePage === id
@@ -198,7 +198,7 @@ function MobileNav({ activePage, setActivePage, timerRunning, inboxCount, menuBa
       </nav>
       <button
         type="button" onClick={onCapture} aria-label="Capturer une tâche ou une idée"
-        className="liquid-glass pointer-events-auto flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-150 active:scale-90"
+        className="liquid-glass pointer-events-auto relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-150 active:scale-90"
         style={{ background: 'var(--hero-gradient)' }}
       >
         <Plus size={26} strokeWidth={2.2} />

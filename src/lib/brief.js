@@ -22,11 +22,12 @@ export function buildBrief(state, now = new Date()) {
   const decisions = needsHuman(state.agentMissions, now.toISOString()).length
 
   const line = t => `• ${projects[t.projectId] ? `[${projects[t.projectId]}] ` : ''}${clip(t.title, 90)}${t.impact === 'high' ? ' ❗' : ''}`
+  const late = t => (t.dueDate && t.dueDate < date ? ` (en retard, ${t.dueDate.slice(8)}/${t.dueDate.slice(5, 7)})` : '')
   const more = (list, n) => (list.length > n ? [`…et ${list.length - n} autre(s).`] : [])
   const day = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' }).format(now)
   const out = [`📅 ${day}`]
   if (appointments.length) out.push('', '🗓 Rendez-vous', ...appointments.map(a => `• ${a.time || '—'} ${clip(a.title, 80)}`))
-  if (today.length) out.push('', `🎯 Aujourd'hui (${today.length})`, ...today.slice(0, 7).map(line), ...more(today, 7))
+  if (today.length) out.push('', `🎯 Aujourd'hui (${today.length})`, ...today.slice(0, 7).map(t => line(t) + late(t)), ...more(today, 7))
   else out.push('', "🎯 Rien de planifié aujourd'hui : choisis ta priorité.")
   if (overdue.length) out.push('', `⏰ En retard (${overdue.length})`, ...overdue.slice(0, 5).map(t => `${line(t)} (${t.dueDate.slice(8)}/${t.dueDate.slice(5, 7)})`), ...more(overdue, 5))
   if (decisions) out.push('', `🤖 ${decisions} décision${decisions > 1 ? 's' : ''} d'agents en attente (page Agents).`)

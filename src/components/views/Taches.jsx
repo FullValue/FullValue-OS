@@ -288,7 +288,7 @@ export default function Taches() {
             return (
               <div
                 key={task.id}
-                className={`group flex items-start gap-3 rounded-xl border p-3 transition-all ${
+                className={`group flex flex-wrap items-start gap-x-3 gap-y-1 rounded-2xl border p-3 transition-all sm:flex-nowrap sm:rounded-xl ${
                   done
                     ? 'border-[var(--border-soft)] bg-[var(--bg-card-soft)] opacity-55'
                     : overdue
@@ -301,7 +301,7 @@ export default function Taches() {
                   checked={done}
                   onCheckedChange={() => dispatch({ type: 'TOGGLE_TASK_DONE', payload: task.id })}
                   aria-label={done ? 'Marquer non terminée' : 'Marquer terminée'}
-                  className={`mt-0.5 h-4 w-4 flex-shrink-0 ${done ? 'border-[var(--green-deep)] bg-[var(--green-deep)]' : 'border-[var(--border-strong)]'}`}
+                  className={`mt-0.5 h-5 w-5 flex-shrink-0 sm:h-4 sm:w-4 ${done ? 'border-[var(--green-deep)] bg-[var(--green-deep)]' : 'border-[var(--border-strong)]'}`}
                 />
 
                 {/* Content */}
@@ -333,8 +333,8 @@ export default function Taches() {
                   </div>
                 </div>
 
-                {/* Actions */}
-                <div className="flex flex-shrink-0 items-center gap-1">
+                {/* Actions : sur téléphone, une ligne à part sous le titre pour ne pas l'écraser. */}
+                <div className="flex w-full flex-shrink-0 items-center gap-1 pl-7 sm:w-auto sm:pl-0">
                   <Button
                     variant="ghost"
                     size="icon-sm"
@@ -377,7 +377,7 @@ export default function Taches() {
                     variant="ghost"
                     size="icon-sm"
                     onClick={() => deleteTask(task)}
-                    className="text-[var(--text-tertiary)] opacity-0 hover:text-[var(--red-deep)] group-hover:opacity-100"
+                    className="ml-auto text-[var(--text-tertiary)] opacity-60 hover:text-[var(--red-deep)] group-hover:opacity-100 sm:ml-0 sm:opacity-0"
                     title="Supprimer"
                   >
                     <Trash2 size={13} />

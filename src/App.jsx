@@ -413,6 +413,8 @@ function AppInner() {
     mq.addEventListener('change', handler)
     return () => mq.removeEventListener('change', handler)
   }, [])
+  // Changer de page repart du haut, comme une application (sans le défilement doux du CSS).
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [activePage])
 
   return (
     <TooltipProvider delayDuration={350} skipDelayDuration={200}>
@@ -426,6 +428,7 @@ function AppInner() {
         setActivePage={setActivePage}
         timerRunning={timerRunning}
         compact={isImmersive && !isMobile}
+        onCapture={() => setCmdOpen(true)}
       />
 
       {/* Contenu : barre du haut et bandeau « À traiter » communs, puis la page */}
@@ -439,12 +442,13 @@ function AppInner() {
           className="transition-all duration-200"
           style={{
             marginLeft: isMobile ? 0 : SIDEBAR_WIDTH,
-            padding: isMobile ? '12px 12px 88px' : '12px 12px 64px 0',
+            // Téléphone : sous l'encoche en mode application, et au-dessus de la barre d'onglets flottante.
+            padding: isMobile ? 'calc(12px + env(safe-area-inset-top)) 12px calc(104px + env(safe-area-inset-bottom))' : '12px 12px 64px 0',
           }}
         >
           <TopBar onOpenPalette={() => setCmdOpen(true)} onNavigate={setActivePage} timer={timer} />
           <PriorityStrip onStartTask={quickStart} onOpenPalette={() => setCmdOpen(true)} onNavigate={setActivePage} />
-          <div className="mx-auto animate-fadeIn px-0 sm:px-2" style={{ maxWidth: isMobile || isImmersive ? '100%' : (isJournee ? 1440 : 1100) }}>
+          <div key={isMobile ? activePage : undefined} className="mobile-page-in mx-auto animate-fadeIn px-0 sm:px-2" style={{ maxWidth: isMobile || isImmersive ? '100%' : (isJournee ? 1440 : 1100) }}>
             <ErrorBoundary resetKey={activePage}>{renderPage()}</ErrorBoundary>
           </div>
         </main>

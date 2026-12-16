@@ -37,9 +37,9 @@ export default function NextActionCard({ tasks, projects, dispatch, onStartTask 
             {task.dueDate ? ` · ${overdue ? 'en retard depuis le' : 'échéance'} ${new Date(task.dueDate + 'T12:00:00').toLocaleDateString('fr-FR')}` : ''}
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button size="sm" onClick={() => onStartTask(task.projectId, task.id)}><Play size={13} /> Focus</Button>
-          <Button size="sm" variant="outline" onClick={() => dispatch({ type: 'TOGGLE_TASK_DONE', payload: task.id })}><Check size={13} /> Terminé</Button>
+        <div className="flex w-full gap-2 sm:w-auto">
+          <Button size="sm" className="flex-1 sm:flex-none" onClick={() => onStartTask(task.projectId, task.id)}><Play size={13} /> Focus</Button>
+          <Button size="sm" variant="outline" className="flex-1 sm:flex-none" onClick={() => dispatch({ type: 'TOGGLE_TASK_DONE', payload: task.id })}><Check size={13} /> Terminé</Button>
         </div>
       </div>
     </Card>

@@ -339,3 +339,58 @@ html {
     --border-medium: var(--border-strong);
   }
 }
+
+/* ─── Verre liquide (barre d'onglets et feuilles sur téléphone) ───────────────
+   En CSS pur : les bibliothèques « liquid glass » reposent sur des filtres SVG de réfraction
+   que Safari iOS n'applique pas à backdrop-filter. Flou + saturation + reflets marchent partout. */
+:root {
+  --glass-fill: rgba(255,255,255,0.62);
+  --glass-edge: rgba(255,255,255,0.75);
+  --glass-shine: rgba(255,255,255,0.95);
+  --glass-pill: rgba(10,26,63,0.08);
+  --glass-shadow: 0 12px 36px rgba(10,26,63,0.18), 0 2px 8px rgba(10,26,63,0.08);
+}
+[data-theme="dark"] {
+  --glass-fill: rgba(22,30,50,0.58);
+  --glass-edge: rgba(255,255,255,0.13);
+  --glass-shine: rgba(255,255,255,0.22);
+  --glass-pill: rgba(255,255,255,0.12);
+  --glass-shadow: 0 14px 40px rgba(0,0,0,0.5), 0 2px 8px rgba(0,0,0,0.3);
+}
+.liquid-glass {
+  position: relative;
+  isolation: isolate;
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  backdrop-filter: blur(24px) saturate(190%);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-shine), inset 0 -1px 0 rgba(0,0,0,0.06), var(--glass-shadow);
+}
+.liquid-glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgba(255,255,255,0.26) 0%, rgba(255,255,255,0) 36%, rgba(255,255,255,0) 64%, rgba(255,255,255,0.1) 100%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .liquid-glass { background: var(--bg-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* ─── Téléphone : comportement d'application ─────────────────────────────── */
+@media (max-width: 639px) {
+  html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+  body { overscroll-behavior-y: none; }
+  button, a, [role="button"] { touch-action: manipulation; }
+  /* iOS zoome sur tout champ dont le texte fait moins de 16 px. */
+  input, textarea, select { font-size: 16px !important; }
+  .mobile-page-in { animation: cockpit-page-in 320ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+}
+@keyframes cockpit-page-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

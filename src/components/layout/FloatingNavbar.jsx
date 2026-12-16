@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { motion } from 'framer-motion'
 import {
   Home, Inbox, Calendar, CalendarClock, CheckSquare, Timer,
   BookOpen, GraduationCap,
@@ -149,173 +150,142 @@ function NavRow({ id, label, Icon, isActive, onClick, badgeCount = 0, timerActiv
   )
 }
 
-// ─── Mobile bottom bar ────────────────────────────────────────────────────────
+// ─── Téléphone : barre d'onglets flottante en verre + bouton de capture ───────
 
-function MobileNav({ activePage, setActivePage, timerRunning, inboxCount, onOpenMenu }) {
-  const MOBILE_ITEMS = [
-    { id: 'journee', label: 'Journée',  Icon: Home },
-    { id: 'inbox',   label: 'Inbox',    Icon: Inbox, badge: true },
-    { id: 'taches',  label: 'Tâches',   Icon: CheckSquare },
-    { id: 'sessions',label: 'Sessions', Icon: Timer, timer: true },
-  ]
+const MOBILE_TABS = [
+  { id: 'journee', label: 'Journée', Icon: Home },
+  { id: 'taches',  label: 'Tâches',  Icon: CheckSquare },
+  { id: 'inbox',   label: 'Inbox',   Icon: Inbox, badge: true },
+]
 
+function MobileNav({ activePage, setActivePage, timerRunning, inboxCount, menuBadge, onOpenMenu, onCapture }) {
+  const inTabs = MOBILE_TABS.some(t => t.id === activePage)
+  const tabs = [...MOBILE_TABS, { id: 'menu', label: 'Plus', Icon: Menu }]
   return (
-    <nav
-      className="cockpit-material fixed bottom-0 left-0 right-0 z-50 flex sm:hidden"
-      style={{
-        background: 'var(--bg-material)',
-        backdropFilter: 'blur(20px)',
-        borderTop: '1px solid var(--border-soft)',
-        boxShadow: '0 -4px 20px rgba(0,0,0,0.08)',
-        paddingBottom: 'env(safe-area-inset-bottom)',
-      }}
+    <div
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex items-end justify-center gap-2.5 px-3 sm:hidden"
+      style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}
     >
-      {MOBILE_ITEMS.map(({ id, label, Icon, badge, timer }) => {
-        const isActive = activePage === id
-        return (
-          <Button
-            type="button"
-            variant="ghost"
-            key={id}
-            onClick={() => setActivePage(id)}
-            className="relative h-auto flex-1 flex-col gap-1 rounded-none py-2.5 transition-colors"
-            style={{ color: isActive ? 'var(--blue-deep)' : 'var(--text-tertiary)' }}
-          >
-            <span className="relative">
-              <Icon size={20} strokeWidth={isActive ? 2 : 1.5} />
-              {badge && inboxCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] font-bold" style={{ background: 'var(--violet-deep)', color: '#fff' }}>
-                  {inboxCount > 9 ? '9+' : inboxCount}
-                </span>
+      <nav aria-label="Navigation" className="liquid-glass pointer-events-auto flex h-16 min-w-0 max-w-[340px] flex-1 items-stretch rounded-full p-1.5">
+        {tabs.map(({ id, label, Icon, badge }) => {
+          const isMenu = id === 'menu'
+          const isActive = isMenu ? !inTabs : activePage === id
+          const count = badge ? inboxCount : isMenu ? menuBadge : 0
+          return (
+            <button
+              type="button" key={id} aria-current={isActive ? 'page' : undefined}
+              onClick={() => (isMenu ? onOpenMenu() : setActivePage(id))}
+              className="relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full transition-transform duration-150 active:scale-90"
+              style={{ color: isActive ? 'var(--accent)' : 'var(--text-secondary)' }}
+            >
+              {isActive && (
+                <motion.span layoutId="mobile-tab-pill" className="absolute inset-0 rounded-full" style={{ background: 'var(--glass-pill)' }}
+                  transition={{ type: 'spring', stiffness: 460, damping: 36 }} />
               )}
-              {timer && timerRunning && (
-                <span className="absolute -right-0.5 -top-0.5 h-2 w-2 animate-pulse rounded-full" style={{ background: 'var(--green-deep)' }} />
-              )}
-            </span>
-            <span className="text-[10px] font-medium">{label}</span>
-          </Button>
-        )
-      })}
-      <Button
-        type="button"
-        variant="ghost"
-        onClick={onOpenMenu}
-        className="relative h-auto flex-1 flex-col gap-1 rounded-none py-2.5 transition-colors"
-        style={{ color: 'var(--text-tertiary)' }}
+              <span className="relative">
+                <Icon size={21} strokeWidth={isActive ? 2.2 : 1.7} />
+                {count > 0 && (
+                  <span className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold text-white" style={{ background: 'var(--accent)' }}>
+                    {count > 9 ? '9+' : count}
+                  </span>
+                )}
+                {isMenu && timerRunning && !count && <span className="absolute -right-1 -top-0.5 h-2 w-2 animate-pulse rounded-full" style={{ background: 'var(--green-deep)' }} />}
+              </span>
+              <span className="relative text-[10px] font-semibold leading-none">{label}</span>
+            </button>
+          )
+        })}
+      </nav>
+      <button
+        type="button" onClick={onCapture} aria-label="Capturer une tâche ou une idée"
+        className="liquid-glass pointer-events-auto flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-150 active:scale-90"
+        style={{ background: 'var(--hero-gradient)' }}
       >
-        <Menu size={20} strokeWidth={1.5} />
-        <span className="text-[10px] font-medium">Plus</span>
-      </Button>
-    </nav>
+        <Plus size={26} strokeWidth={2.2} />
+      </button>
+    </div>
   )
 }
 
-// ─── Mobile menu drawer (full nav mirror) ─────────────────────────────────────
+// ─── Téléphone : toutes les pages dans une feuille qui monte du bas ───────────
 
-function MobileMenuDrawer({ isOpen, onClose, activePage, setActivePage, projects, user, userInitials, onSignOut }) {
-
+function MobileMenuDrawer({ isOpen, onClose, activePage, setActivePage, projects, user, userInitials, onSignOut, badges }) {
   function handlePick(id) {
     setActivePage(id)
     onClose()
   }
-
+  const inBar = new Set(MOBILE_TABS.map(t => t.id))
   const SECTIONS = [
-    {
-      label: 'Pilotage',
-      items: [
-        { id: 'open-space', label: 'Open space',  Icon: Building2 },
-        { id: 'ascension',  label: 'Ascension',   Icon: Mountain },
-        { id: 'studio',     label: 'Studio Créatif', Icon: Clapperboard },
-        { id: 'etsy',       label: 'Sourcing Etsy', Icon: ShoppingBag },
-        { id: 'calendrier', label: 'Calendrier',  Icon: Calendar },
-        { id: 'rendez-vous', label: 'Rendez-vous', Icon: CalendarClock },
-        { id: 'revue',      label: 'Revue hebdo', Icon: ClipboardCheck },
-        { id: 'habitudes',  label: 'Habitudes',   Icon: Repeat },
-        { id: 'objectifs',  label: 'Objectifs',   Icon: Target },
-        { id: 'pipeline',   label: 'Pipeline',    Icon: KanbanSquare },
-        { id: 'facturation', label: 'Facturation', Icon: Receipt },
-        { id: 'trophees',   label: 'Trophées',    Icon: Trophy },
-        { id: 'integrations', label: 'Intégrations', Icon: Plug },
-        { id: 'donnees',    label: 'Données',     Icon: HardDrive },
-      ],
-    },
-    { label: 'Ressources', items: RESSOURCES },
+    ...NAV_GROUPS.map(g => ({ label: g.label, items: g.items.filter(i => !inBar.has(i.id)) })),
+    { label: 'Ressources & réglages', items: [...RESSOURCES,
+      { id: 'trophees', label: 'Trophées', Icon: Trophy }, { id: 'integrations', label: 'Intégrations', Icon: Plug }, { id: 'donnees', label: 'Données', Icon: HardDrive }] },
   ]
+  const label = 'mb-2 px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-tertiary)]'
 
   return (
     <Sheet open={isOpen} onOpenChange={open => { if (!open) onClose() }}>
-      <SheetContent hideClose side="left" className="w-full max-w-none border-0 p-0 sm:hidden">
+      <SheetContent hideClose side="bottom" className="max-h-[88dvh] rounded-t-[32px] border-0 p-0 sm:hidden">
         <SheetTitle className="sr-only">Menu principal</SheetTitle>
-      <div className="flex flex-shrink-0 items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid var(--border-soft)' }}>
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl text-xs font-semibold" style={{ background: 'var(--violet-bg)', color: 'var(--violet-deep)' }}>
-            {userInitials}
-          </div>
-          <div>
-            <p className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>Menu</p>
-            <p className="text-[10px]" style={{ color: 'var(--text-tertiary)' }}>{user?.email}</p>
+        <div className="sticky top-0 z-10 bg-[var(--bg-surface)] px-5 pb-3 pt-2.5">
+          <span className="mx-auto mb-3 block h-1.5 w-10 rounded-full bg-[var(--border-strong)]" />
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full text-xs font-bold text-white" style={{ background: 'var(--hero-gradient)' }}>{userInitials}</span>
+            <div className="min-w-0 flex-1">
+              <p className="text-base font-semibold text-[var(--text-primary)]">Le Cockpit</p>
+              <p className="truncate text-xs text-[var(--text-tertiary)]">{user?.local ? 'Accès local' : user?.email}</p>
+            </div>
+            <button type="button" onClick={onClose} aria-label="Fermer" className="flex h-9 w-9 items-center justify-center rounded-full bg-[rgba(var(--ink),0.07)] text-[var(--text-secondary)] active:scale-90"><X size={17} /></button>
           </div>
         </div>
-        <Button type="button" variant="ghost" size="icon" onClick={onClose} className="h-9 w-9 text-[var(--text-tertiary)] hover:bg-[rgba(var(--ink),0.05)]">
-          <X size={18} />
-        </Button>
-      </div>
 
-      <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4 pb-24">
-        {SECTIONS.map(section => (
-          <div key={section.label}>
-            <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-widest" style={{ color: 'var(--text-tertiary)' }}>{section.label}</p>
-            <div className="flex flex-col gap-1">
-              {section.items.map(item => {
-                const isActive = activePage === item.id
+        <div className="space-y-6 px-4 pt-2" style={{ paddingBottom: 'calc(24px + env(safe-area-inset-bottom))' }}>
+          <div>
+            <p className={label}>Projets</p>
+            <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+              {projects.map(p => {
+                const isActive = activePage === `projet_${p.id}`
                 return (
-                  <Button key={item.id} type="button" variant="ghost" onClick={() => handlePick(item.id)}
-                    className="h-auto w-full justify-start gap-3 rounded-xl px-3 py-3 text-left transition-colors"
-                    style={{ background: isActive ? 'var(--bg-selection)' : 'transparent', color: isActive ? 'var(--text-selection)' : 'var(--text-secondary)' }}>
-                    <item.Icon size={18} strokeWidth={isActive ? 2 : 1.6} />
-                    <span className="text-sm font-medium">{item.label}</span>
-                  </Button>
+                  <button key={p.id} type="button" onClick={() => handlePick(`projet_${p.id}`)}
+                    className="flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium transition-transform active:scale-95"
+                    style={{ background: isActive ? p.color + '33' : 'rgba(var(--ink),0.07)', color: 'var(--text-primary)' }}>
+                    <span className="text-base leading-none">{p.emoji}</span>{p.name}
+                  </button>
                 )
               })}
+              <button type="button" onClick={() => handlePick('ulycom_clients')}
+                className="flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium transition-transform active:scale-95"
+                style={{ background: activePage === 'ulycom_clients' ? 'var(--bg-selection)' : 'rgba(var(--ink),0.07)', color: 'var(--text-primary)' }}>
+                <Users size={15} /> Clients
+              </button>
             </div>
           </div>
-        ))}
 
-        <div>
-          <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-widest" style={{ color: 'var(--text-tertiary)' }}>Projets</p>
-          <div className="flex flex-col gap-1">
-            {projects.map(p => {
-              const isActive = activePage === `projet_${p.id}` || (p.id === 'p1' && activePage === 'ulycom_clients')
-              return (
-                <div key={p.id} className="flex items-center gap-1 rounded-xl transition-colors"
-                  style={{ background: isActive ? p.color + '22' : 'transparent' }}>
-                  <Button type="button" variant="ghost" onClick={() => handlePick(`projet_${p.id}`)}
-                    className="h-auto min-w-0 flex-1 justify-start gap-3 rounded-xl px-3 py-3 text-left"
-                    style={{ color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
-                  <span className="text-lg">{p.emoji}</span>
-                  <span className="flex-1 truncate text-sm font-medium">{p.name}</span>
-                  </Button>
-                  {p.id === 'p1' && (
-                    <Button type="button" variant="ghost" onClick={() => handlePick('ulycom_clients')}
-                      className="mr-1 h-auto rounded-lg px-2 py-1 text-[10px] transition-colors"
-                      style={{ background: activePage === 'ulycom_clients' ? p.color + '30' : 'rgba(var(--ink),0.05)', color: activePage === 'ulycom_clients' ? 'var(--text-primary)' : 'var(--text-tertiary)' }}>
-                      Clients
-                    </Button>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        </div>
+          {SECTIONS.map(section => (
+            <div key={section.label}>
+              <p className={label}>{section.label}</p>
+              <div className="grid grid-cols-4 gap-x-1 gap-y-3">
+                {section.items.map(item => {
+                  const isActive = activePage === item.id
+                  const count = item.waBadge ? badges.wa : item.agentBadge ? badges.agents : 0
+                  return (
+                    <button key={item.id} type="button" onClick={() => handlePick(item.id)} className="flex flex-col items-center gap-1.5 transition-transform active:scale-90">
+                      <span className="relative flex h-14 w-14 items-center justify-center rounded-[18px]"
+                        style={{ background: isActive ? 'var(--accent)' : 'rgba(var(--ink),0.07)', color: isActive ? '#fff' : 'var(--text-primary)' }}>
+                        <item.Icon size={22} strokeWidth={1.8} />
+                        {count > 0 && <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold text-white" style={{ background: 'var(--red-deep)' }}>{count > 9 ? '9+' : count}</span>}
+                      </span>
+                      <span className="w-full truncate text-center text-[11px] font-medium" style={{ color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)' }}>{item.label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          ))}
 
-        <div>
-          <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-widest" style={{ color: 'var(--text-tertiary)' }}>Compte</p>
-          <Button type="button" variant="ghost" onClick={onSignOut} className="h-auto w-full justify-start gap-3 rounded-xl px-3 py-3 text-left text-[var(--red-deep)] transition-colors">
-            <LogOut size={18} strokeWidth={1.6} />
-            <span className="text-sm font-medium">Déconnexion</span>
-          </Button>
+          <button type="button" onClick={onSignOut} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--bg-card-soft)] py-3.5 text-sm font-medium text-[var(--red-deep)] active:scale-[0.98]">
+            <LogOut size={16} /> Déconnexion
+          </button>
         </div>
-      </div>
       </SheetContent>
     </Sheet>
   )
@@ -359,7 +329,7 @@ function NavRail({ activePage, setActivePage, projects, inboxCount, waUnread, ag
   )
 }
 
-export default function FloatingNavbar({ activePage, setActivePage, timerRunning, compact = false }) {
+export default function FloatingNavbar({ activePage, setActivePage, timerRunning, compact = false, onCapture }) {
   const { state, dispatch } = useStore()
   const { user, signOut } = useAuth()
   const [addingProject, setAddingProject] = useState(false)
@@ -663,7 +633,9 @@ export default function FloatingNavbar({ activePage, setActivePage, timerRunning
         setActivePage={setActivePage}
         timerRunning={timerRunning}
         inboxCount={inboxCount}
+        menuBadge={agentCount + (wa?.unread || 0)}
         onOpenMenu={() => setMobileMenuOpen(true)}
+        onCapture={onCapture}
       />
       <MobileMenuDrawer
         isOpen={mobileMenuOpen}
@@ -674,6 +646,7 @@ export default function FloatingNavbar({ activePage, setActivePage, timerRunning
         user={user}
         userInitials={userInitials}
         onSignOut={() => { signOut(); setMobileMenuOpen(false) }}
+        badges={{ wa: wa?.unread || 0, agents: agentCount }}
       />
     </>
   )

@@ -111,7 +111,7 @@ export default function CheckinOverlay() {
                 <div className="mt-8 space-y-3 text-left">
                   {prayers.map(p => (
                     <div key={p.id} className="flex flex-wrap items-center gap-3 rounded-[22px] bg-white/10 px-5 py-4">
-                      <div className="min-w-0 flex-1">
+                      <div className="w-full min-w-0 sm:w-auto sm:flex-1">
                         <p className="text-lg font-semibold">{p.label}</p>
                         <p className="text-xs text-white/60">{p.time}</p>
                       </div>

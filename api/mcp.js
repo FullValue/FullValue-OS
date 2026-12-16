@@ -1,9 +1,16 @@
 // Fonction Vercel : point d'entrée MCP du Cockpit (POST /api/mcp).
 import { handleRpc } from '../server/mcp/protocol.js'
 import { resolveContext, serviceClient } from '../server/mcp/auth.js'
+import { readState } from '../server/mcp/state.js'
+import { buildBrief } from '../src/lib/brief.js'
+import { toolAllowed } from '../src/lib/mcpScopes.js'
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
+  // GET /api/brief?key=<jeton> (réécrit ici par vercel.json) : brief du jour en texte brut, pour les agents
+  // personnels qui ne parlent pas MCP mais savent ouvrir une URL. Lecture seule. Pas de fichier api/ à part :
+  // le nombre de fonctions Vercel est limité.
+  const brief = req.method === 'GET' && req.query?.brief !== undefined
+  if (req.method !== 'POST' && !brief) {
     res.setHeader('Allow', 'POST')
     return res.status(405).json({ error: 'Utilise POST (MCP Streamable HTTP, sans état).' })
   }
@@ -19,6 +26,17 @@ export default async function handler(req, res) {
   if (!ctx) {
     res.setHeader('WWW-Authenticate', 'Bearer')
     return res.status(401).json({ error: 'Jeton MCP manquant ou invalide.' })
+  }
+
+  if (brief) {
+    res.setHeader('Cache-Control', 'no-store')
+    if (!toolAllowed(ctx.scope, 'brief_du_jour', true)) return res.status(403).json({ error: 'Ce jeton ne donne pas accès au brief.' })
+    try {
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+      return res.status(200).send(buildBrief((await readState(ctx)).state).text)
+    } catch (err) {
+      return res.status(500).json({ error: err.message })
+    }
   }
 
   let body = req.body

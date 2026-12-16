@@ -2,6 +2,7 @@
 // Studio Créatif (veille, assets, montages) et Sourcing Etsy. Utilisables par Claude, ChatGPT, Codex…
 import { readState, mutateState, findById, newId } from './state.js'
 import { needsHuman } from '../../src/lib/missions.js'
+import { buildBrief } from '../../src/lib/brief.js'
 import { demoDataset } from '../../src/lib/etsy/demo.js'
 import { estimateListingSales } from '../../src/lib/etsy/estimation.js'
 import { liveClient, loadShop, searchProducts } from '../etsy/service.js'
@@ -142,6 +143,19 @@ export const COCKPIT_TOOLS = [
     },
   },
   {
+    name: 'brief_du_jour',
+    description: "Point du matin prêt à envoyer à Marwann (champ « texte ») : rendez-vous, tâches du jour, retards, décisions d'agents en attente.",
+    inputSchema: { type: 'object', properties: {} },
+    async run(_args, ctx) {
+      const b = buildBrief((await readState(ctx)).state)
+      return {
+        date: b.date, texte: b.text, taches_ouvertes: b.openCount, decisions_agents: b.decisions,
+        aujourd_hui: b.today.map(taskView), en_retard: b.overdue.map(taskView),
+        rendez_vous: b.appointments.map(a => pick(a, ['id', 'title', 'date', 'time', 'location'])),
+      }
+    },
+  },
+  {
     name: 'modifier_tache',
     writes: true,
     description: 'Met à jour une tâche : statut (todo / inprogress / done), titre, notes, impact, échéance, projet.',
@@ -152,6 +166,7 @@ export const COCKPIT_TOOLS = [
         id: ID, title: { type: 'string' }, notes: { type: 'string' }, project_id: ID, client_id: ID,
         status: { type: 'string', enum: TASK_STATUS }, impact: { type: 'string', enum: IMPACT },
         due_date: DATE, today: { type: 'boolean' },
+        fait_par_moi: { type: 'boolean', description: 'Avec status = done : vrai seulement si Marwann dit avoir fait la tâche lui-même (elle compte alors pour lui).' },
       },
     },
     async run(args, ctx) {
@@ -169,7 +184,7 @@ export const COCKPIT_TOOLS = [
         if (args.status && args.status !== t.status) {
           t.completedAt = args.status === 'done' ? now() : null
           // Terminée par un agent : ne compte pas dans l'XP ni les séries de l'utilisateur.
-          t.completedBy = args.status === 'done' ? ctx.actorLabel : null
+          t.completedBy = args.status === 'done' && !args.fait_par_moi ? ctx.actorLabel : null
           t.status = args.status
         }
         t.updatedAt = now()

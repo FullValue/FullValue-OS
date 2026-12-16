@@ -20,13 +20,12 @@ export function serviceClient() {
 export async function resolveContext(authorization, db) {
   const match = /^Bearer\s+(\S+)$/i.exec(authorization || '')
   if (!match) return null
-  const { data: token } = await db.from('mcp_tokens')
-    .select('id, user_id, label')
-    .eq('token_hash', hashToken(match[1]))
-    .is('revoked_at', null)
-    .maybeSingle()
+  const find = cols => db.from('mcp_tokens').select(cols).eq('token_hash', hashToken(match[1])).is('revoked_at', null).maybeSingle()
+  let { data: token, error } = await find('id, user_id, label, scope')
+  // Migration 010 pas encore exécutée : pas de colonne « scope », les jetons sont tous complets (comme avant).
+  if (error) ({ data: token } = await find('id, user_id, label'))
   if (!token) return null
   // Pas d'await : la date de dernière utilisation n'est pas bloquante.
   db.from('mcp_tokens').update({ last_used_at: new Date().toISOString() }).eq('id', token.id).then(() => {}, () => {})
-  return { db, userId: token.user_id, actorLabel: token.label }
+  return { db, userId: token.user_id, actorLabel: token.label, scope: token.scope || 'complet' }
 }

@@ -155,7 +155,7 @@ test('chaque écriture sur le store est journalisée au nom de l’agent, pas le
 test('annotations MCP : un outil qui écrit n’est jamais annoncé en lecture seule', async () => {
   for (const t of TOOLS) {
     if (t.writes) assert.equal(annotationsOf(t.name).readOnlyHint, false, t.name)
-    if (annotationsOf(t.name).readOnlyHint) assert.ok(/^(lister|lire|voir|tableau|journal|taches|etsy)/.test(t.name), t.name)
+    if (annotationsOf(t.name).readOnlyHint) assert.ok(/^(lister|lire|voir|tableau|brief|journal|taches|etsy)/.test(t.name), t.name)
   }
   for (const n of ['creer_projet_client', 'modifier_projet_client', 'envoyer_demande', 'repondre_demande', 'repondre_whatsapp', 'etsy_noter_fiche']) {
     assert.equal(annotationsOf(n).readOnlyHint, false, n)

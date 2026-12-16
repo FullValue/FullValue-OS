@@ -6,6 +6,7 @@ import { mutateState } from '../mcp/state.js'
 import { sendMessage as sendTelegram, keyboardFor } from '../telegram/core.js'
 import { missionCode } from '../../src/lib/missionCommands.js'
 import { MISSION_TYPES, needsHuman } from '../../src/lib/missions.js'
+import { buildBrief } from '../../src/lib/brief.js'
 
 export const NOTIFY_STATUS = ['proposee', 'question', 'a_valider', 'echec']
 const QUIET_FROM = 22
@@ -117,4 +118,15 @@ export async function sendDigest(ctx, state, { now = new Date(), all = false, ..
   const status = await deliverToOwner({ db: ctx.db, userId: ctx.userId, ownerPhone, telegramChatId, text, ignoreQuiet: true, now, ...opts })
   if (status === 'envoyee' || status === 'modele') await markNotified(ctx, todo, status, now)
   return { status, decisions: todo.length }
+}
+
+// Brief du matin (cron /api/agents-notify) : rendez-vous, tâches du jour et retards, sur Telegram ou WhatsApp.
+// Coupé par settings.dailyBrief = false. Rien n'est envoyé un jour sans rendez-vous, tâche ni retard.
+export async function sendBrief(ctx, state, { now = new Date(), ...opts } = {}) {
+  const st = state.settings || {}
+  if (st.dailyBrief === false) return { skipped: 'brief du matin désactivé' }
+  if (!st.ownerWhatsApp && !st.telegramChatId) return { skipped: 'ni Telegram ni WhatsApp relié dans Intégrations' }
+  const b = buildBrief(state, now)
+  if (!b.today.length && !b.overdue.length && !b.appointments.length) return { skipped: 'rien à signaler' }
+  return { status: await deliverToOwner({ db: ctx.db, userId: ctx.userId, ownerPhone: st.ownerWhatsApp, telegramChatId: st.telegramChatId || null, text: b.text, ignoreQuiet: true, now, ...opts }) }
 }

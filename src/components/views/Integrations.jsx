@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { useGmail } from '@/contexts/GmailContext'
 import { toast } from '@/lib/toast'
 import { supabase } from '@/lib/supabase'
+import { SCOPES, DEFAULT_SCOPE } from '@/lib/mcpScopes'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 
@@ -62,13 +63,16 @@ function McpCard({ origin }) {
   const [server, setServer] = useState(null)
   const [tokens, setTokens] = useState([])
   const [label, setLabel] = useState('Claude')
+  const [scope, setScope] = useState(DEFAULT_SCOPE)
   const [fresh, setFresh] = useState(null)
   const [error, setError] = useState(null)
   const endpoint = `${origin}/api/mcp`
   const cloud = user && !user.local
 
   function load() {
-    return supabase.from('mcp_tokens').select('id, label, created_at, last_used_at').is('revoked_at', null).order('created_at', { ascending: false })
+    const list = cols => supabase.from('mcp_tokens').select(cols).is('revoked_at', null).order('created_at', { ascending: false })
+    // Sans la migration 010, la colonne « scope » n'existe pas encore : on liste sans.
+    return list('id, label, scope, created_at, last_used_at').then(r => (r.error ? list('id, label, created_at, last_used_at') : r))
       .then(({ data, error: err }) => (err ? setError(err.message) : setTokens(data || [])))
   }
   useEffect(() => {
@@ -83,9 +87,9 @@ function McpCard({ origin }) {
     setError(null)
     const name = label.trim() || 'Agent'
     const token = `ckpt_${randomToken()}${randomToken()}`
-    const { error: err } = await supabase.from('mcp_tokens').insert({ user_id: user.id, label: name, token_hash: await sha256Hex(token) })
-    if (err) return setError(err.message)
-    setFresh({ label: name, token })
+    const { error: err } = await supabase.from('mcp_tokens').insert({ user_id: user.id, label: name, token_hash: await sha256Hex(token), ...(scope !== DEFAULT_SCOPE ? { scope } : {}) })
+    if (err) return setError(scope !== DEFAULT_SCOPE && /scope/i.test(err.message) ? 'Pour créer un jeton restreint, exécute d’abord supabase/migrations/010_mcp_token_scope.sql dans l’éditeur SQL de Supabase.' : err.message)
+    setFresh({ label: name, token, scope })
     load()
   }
   async function revoke(id) {
@@ -113,14 +117,21 @@ function McpCard({ origin }) {
         <>
           <form onSubmit={create} className="flex gap-2">
             <Input value={label} onChange={e => setLabel(e.target.value)} placeholder="Nom de l'IA (Claude, ChatGPT…)" className="h-9 text-xs" />
+            <select value={scope} onChange={e => setScope(e.target.value)} aria-label="Profil du jeton"
+              className="h-9 rounded-lg border px-2 text-xs" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-soft)', color: 'var(--text-primary)' }}>
+              {Object.entries(SCOPES).map(([id, s]) => <option key={id} value={id}>{s.label}</option>)}
+            </select>
             <Button type="submit" size="sm">Créer un jeton</Button>
           </form>
+          <p className="text-[11px] text-[var(--text-tertiary)]">{SCOPES[scope].hint}</p>
           {error && <p className="text-xs text-[var(--red-deep)]">{error}</p>}
           {fresh && (
             <div className="space-y-2 rounded-xl p-3" style={{ background: 'var(--brand-100)' }}>
               <p className="text-xs font-semibold text-[var(--text-primary)]">Jeton « {fresh.label} » : copie-le maintenant, il ne sera plus affiché.</p>
               <p className="text-[11px] text-[var(--text-secondary)]">Claude.ai et ChatGPT (connecteur personnalisé, sans authentification) : colle cette URL.</p>
               <CopyLine text={`${endpoint}?key=${fresh.token}`} />
+              <p className="text-[11px] text-[var(--text-secondary)]">Agent personnel sans MCP (Instinct…) : cette URL renvoie ton brief du jour en texte.</p>
+              <CopyLine text={`${origin}/api/brief?key=${fresh.token}`} />
               <p className="text-[11px] text-[var(--text-secondary)]">Claude Code :</p>
               <CopyLine text={`claude mcp add --transport http cockpit ${endpoint} --header "Authorization: Bearer ${fresh.token}"`} />
             </div>
@@ -130,6 +141,7 @@ function McpCard({ origin }) {
               {tokens.map(t => (
                 <li key={t.id} className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
                   <span className="font-semibold text-[var(--text-primary)]">{t.label}</span>
+                  {t.scope && t.scope !== DEFAULT_SCOPE && <span className="rounded-full px-1.5 py-0.5 text-[10px]" style={{ background: 'var(--brand-100)' }}>{SCOPES[t.scope]?.label || t.scope}</span>}
                   <span className="text-[var(--text-tertiary)]">{t.last_used_at ? `utilisé le ${new Date(t.last_used_at).toLocaleDateString('fr-FR')}` : 'jamais utilisé'}</span>
                   <button type="button" onClick={() => revoke(t.id)} className="ml-auto text-[var(--text-tertiary)] hover:text-[var(--red-deep)]" aria-label="Révoquer"><Trash2 size={13} /></button>
                 </li>

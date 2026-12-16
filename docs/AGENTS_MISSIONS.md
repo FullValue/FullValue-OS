@@ -43,5 +43,5 @@ Créer un jeton dédié dans **Intégrations** (par exemple « OpenClaw »), pui
 
 ## Limites connues
 
-- Un jeton MCP donne accès à tous les outils : la restriction par agent se fait côté OpenClaw (filtre d'outils), pas encore côté Cockpit.
+- Un jeton « complet » donne accès à tous les outils. Donne à chaque agent un profil restreint (`docs/ECOSYSTEME_AGENTS.md`) : `executant` pour OpenClaw, `assistant` pour un assistant personnel.
 - La synchro du navigateur pousse encore le document entier sans condition : un onglet resté ouvert hors ligne peut écraser une écriture d'agent à son retour.

@@ -14,6 +14,7 @@ import { useStore } from '@/store/useStore'
 import { useAuth } from '@/contexts/AuthContext'
 import { useGame } from '@/hooks/useGame'
 import { useWhatsApp } from '@/contexts/WhatsAppContext'
+import { useCloudSync } from '@/contexts/CloudSyncContext'
 import ProjectQuickAdd from '@/components/layout/ProjectQuickAdd'
 import { toast, toastUndo } from '@/lib/toast'
 import { Button } from '@/components/ui/button'
@@ -209,6 +210,30 @@ function MobileNav({ activePage, setActivePage, timerRunning, inboxCount, menuBa
 
 // ─── Téléphone : toutes les pages dans une feuille qui monte du bas ───────────
 
+// État de la synchro, visible sur téléphone (l'indicateur de la barre du haut y est masqué).
+function MobileSyncStatus({ onClose }) {
+  const { leaveLocalMode } = useAuth()
+  const { status, lastSyncedAt, error, syncNow } = useCloudSync()
+  if (status === 'local') {
+    return (
+      <div className="flex items-center gap-3 rounded-2xl px-4 py-3" style={{ background: 'var(--yellow-bg)', color: 'var(--yellow-deep)' }}>
+        <p className="min-w-0 flex-1 text-xs font-medium leading-snug">Mode local : tes données restent sur cet appareil et ne sont pas synchronisées.</p>
+        <button type="button" onClick={() => { onClose(); leaveLocalMode() }} className="shrink-0 rounded-full bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] active:scale-95">Se connecter</button>
+      </div>
+    )
+  }
+  const offline = status === 'offline'
+  const text = offline ? `Synchro en attente : ${error || 'hors ligne'}. Tes modifs sont gardées ici.`
+    : status === 'synced' ? `Synchronisé avec ton compte${lastSyncedAt ? ` à ${lastSyncedAt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}` : 'Synchronisation…'
+  return (
+    <button type="button" onClick={syncNow} className="flex w-full items-center gap-2 rounded-2xl px-4 py-3 text-left text-xs font-medium active:scale-[0.98]"
+      style={{ background: offline ? 'var(--red-bg)' : 'rgba(var(--ink),0.05)', color: offline ? 'var(--red-deep)' : 'var(--text-secondary)' }}>
+      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: offline ? 'var(--red-deep)' : status === 'synced' ? 'var(--green-deep)' : 'var(--yellow-deep)' }} />
+      <span className="min-w-0 flex-1">{text}</span>
+    </button>
+  )
+}
+
 function MobileMenuDrawer({ isOpen, onClose, activePage, setActivePage, projects, user, userInitials, onSignOut, badges }) {
   function handlePick(id) {
     setActivePage(id)
@@ -239,6 +264,7 @@ function MobileMenuDrawer({ isOpen, onClose, activePage, setActivePage, projects
         </div>
 
         <div className="space-y-6 px-4 pt-2" style={{ paddingBottom: 'calc(24px + env(safe-area-inset-bottom))' }}>
+          <MobileSyncStatus onClose={onClose} />
           <div>
             <p className={label}>Projets</p>
             <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">

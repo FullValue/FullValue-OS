@@ -67,8 +67,11 @@ export default function CheckinOverlay() {
     }
   }, [current?.key]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  function snooze(key, minutes) {
-    const next = { ...snoozes, [key]: Date.now() + minutes * 60000 }
+  // Accepte une clé ou plusieurs : reporter plusieurs prières d'un coup doit toutes les enregistrer
+  // (une clé par appel repartait du même état et seule la dernière était gardée).
+  function snooze(keys, minutes) {
+    const until = Date.now() + minutes * 60000
+    const next = { ...snoozes, ...Object.fromEntries([].concat(keys).map(k => [k, until])) }
     setSnoozes(next)
     writeSnoozes(next)
   }
@@ -124,7 +127,7 @@ export default function CheckinOverlay() {
                   ))}
                 </div>
                 <div className="mt-6 flex justify-center">
-                  <BigButton tone="ghost" onClick={() => prayers.forEach(p => snooze(`prayer:${p.id}`, 20))}><Clock size={15} /> Me redemander dans 20 min</BigButton>
+                  <BigButton tone="ghost" onClick={() => snooze(prayers.map(p => `prayer:${p.id}`), 20)}><Clock size={15} /> Me redemander dans 20 min</BigButton>
                 </div>
               </>
             ) : (

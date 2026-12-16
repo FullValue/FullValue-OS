@@ -6,6 +6,7 @@ import { useExternalCalendars } from '@/hooks/useExternalCalendars'
 import { useWhatsApp } from '@/contexts/WhatsAppContext'
 import AgentsWhatsApp from '@/components/integrations/AgentsWhatsApp'
 import TelegramAgents from '@/components/integrations/TelegramAgents'
+import PushNotifications from '@/components/integrations/PushNotifications'
 import { Input } from '@/components/ui/input'
 import { useGmail } from '@/contexts/GmailContext'
 import { toast } from '@/lib/toast'
@@ -303,6 +304,7 @@ export default function Integrations() {
         <McpCard origin={origin} />
 
         <AppleCalendarCard />
+        <PushNotifications />
         <TelegramAgents />
         <WhatsAppCard origin={origin} />
         <IntegrationCard Icon={MessageSquare} color="#611f69" name="Slack" description="Messages directs et mentions importantes dans le bandeau « À traiter »." status={<StatusPill tone="off">Bientôt</StatusPill>} />

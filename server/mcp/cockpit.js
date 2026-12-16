@@ -2,7 +2,7 @@
 // Studio Créatif (veille, assets, montages) et Sourcing Etsy. Utilisables par Claude, ChatGPT, Codex…
 import { readState, mutateState, findById, newId } from './state.js'
 import { needsHuman } from '../../src/lib/missions.js'
-import { buildBrief } from '../../src/lib/brief.js'
+import { buildBrief, parisDate } from '../../src/lib/brief.js'
 import { demoDataset } from '../../src/lib/etsy/demo.js'
 import { estimateListingSales } from '../../src/lib/etsy/estimation.js'
 import { liveClient, loadShop, searchProducts } from '../etsy/service.js'
@@ -41,6 +41,8 @@ function pick(obj, keys) {
   return Object.fromEntries(keys.filter(k => obj[k] !== undefined).map(k => [k, obj[k]]))
 }
 
+const HOUR = { type: 'string', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$', description: 'Heure HH:MM' }
+const appointmentView = a => ({ ...pick(a, ['id', 'title', 'date', 'time', 'location', 'link', 'note', 'clientId', 'projectId', 'reminderMin', 'createdBy']), duree_min: Math.round((a.duration || 3600) / 60) })
 const taskView = t => pick(t, ['id', 'title', 'projectId', 'clientId', 'status', 'impact', 'dueDate', 'today', 'notes', 'goalId', 'createdAt', 'completedAt', 'createdBy', 'completedBy'])
 const creativeView = c => pick(c, ['id', 'competitor', 'platform', 'format', 'title', 'sourceUrl', 'notes', 'tags', 'status', 'verdict', 'score', 'angle', 'hook', 'adaptation', 'createdAt'])
 
@@ -153,6 +155,115 @@ export const COCKPIT_TOOLS = [
         aujourd_hui: b.today.map(taskView), en_retard: b.overdue.map(taskView),
         rendez_vous: b.appointments.map(a => pick(a, ['id', 'title', 'date', 'time', 'location'])),
       }
+    },
+  },
+  {
+    name: 'lister_rendez_vous',
+    description: 'Liste les rendez-vous. Par défaut ceux à venir (à partir d’aujourd’hui) ; « depuis » et « jusqu_a » bornent la période.',
+    inputSchema: { type: 'object', properties: { depuis: DATE, jusqu_a: DATE, limit: { type: 'integer', minimum: 1, maximum: 200 } } },
+    async run(args, ctx) {
+      const { state } = await readState(ctx)
+      const from = args.depuis || parisDate()
+      return (state.appointments || []).filter(a => a.date && a.date >= from && (!args.jusqu_a || a.date <= args.jusqu_a))
+        .sort((a, b) => `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`)).slice(0, args.limit || 50).map(appointmentView)
+    },
+  },
+  {
+    name: 'creer_rendez_vous',
+    writes: true,
+    description: 'Crée un rendez-vous dans le Cockpit (il apparaît dans Rendez-vous, le Calendrier et le brief).',
+    inputSchema: {
+      type: 'object',
+      required: ['title', 'date'],
+      properties: {
+        title: { type: 'string' }, date: DATE, time: HOUR, duree_min: { type: 'integer', minimum: 5, maximum: 1440 },
+        lieu: { type: 'string' }, lien: { type: 'string', description: 'Lien visio' }, note: { type: 'string' },
+        client_id: ID, project_id: ID, rappel_min: { type: 'integer', minimum: 0, maximum: 1440, description: 'Rappel N minutes avant (15 par défaut)' },
+      },
+    },
+    async run(args, ctx) {
+      return mutateState(ctx, s => {
+        assertProject(s, args.project_id)
+        if (args.client_id) findById(s.clients, args.client_id, 'Client')
+        const a = {
+          id: newId(), title: str(args.title, 200), date: args.date, time: args.time || '09:00', duration: (args.duree_min || 60) * 60,
+          clientId: args.client_id || null, projectId: args.project_id || null, location: str(args.lieu, 200) || '', link: str(args.lien, 500) || '',
+          note: str(args.note) || '', reminderMin: args.rappel_min ?? 15, createdAt: now(), updatedAt: now(), createdBy: ctx.actorLabel,
+        }
+        if (!a.title) throw new Error('Titre vide.')
+        s.appointments = [...(s.appointments || []), a]
+        return appointmentView(a)
+      })
+    },
+  },
+  {
+    name: 'modifier_rendez_vous',
+    writes: true,
+    description: 'Met à jour un rendez-vous : titre, date, heure, durée, lieu, lien, note, rappel.',
+    inputSchema: {
+      type: 'object',
+      required: ['id'],
+      properties: {
+        id: ID, title: { type: 'string' }, date: DATE, time: HOUR, duree_min: { type: 'integer', minimum: 5, maximum: 1440 },
+        lieu: { type: 'string' }, lien: { type: 'string' }, note: { type: 'string' }, rappel_min: { type: 'integer', minimum: 0, maximum: 1440 },
+      },
+    },
+    async run(args, ctx) {
+      return mutateState(ctx, s => {
+        const a = findById(s.appointments, args.id, 'Rendez-vous')
+        if (args.title !== undefined) a.title = str(args.title, 200) || a.title
+        if (args.date) a.date = args.date
+        if (args.time) a.time = args.time
+        if (args.duree_min) a.duration = args.duree_min * 60
+        if (args.lieu !== undefined) a.location = str(args.lieu, 200) || ''
+        if (args.lien !== undefined) a.link = str(args.lien, 500) || ''
+        if (args.note !== undefined) a.note = str(args.note) || ''
+        if (args.rappel_min !== undefined) a.reminderMin = args.rappel_min
+        a.updatedAt = now()
+        return appointmentView(a)
+      })
+    },
+  },
+  {
+    name: 'capturer',
+    writes: true,
+    description: "Dépose une idée, une note ou une tâche encore floue dans l'Inbox du Cockpit, à trier plus tard par Marwann. Pour une tâche claire, préfère « creer_tache ».",
+    inputSchema: { type: 'object', required: ['text'], properties: { text: { type: 'string' } } },
+    async run(args, ctx) {
+      return mutateState(ctx, s => {
+        const item = { id: newId(), text: str(args.text, 1000), type: 'task', createdAt: now(), createdBy: ctx.actorLabel }
+        if (!item.text) throw new Error('Texte vide.')
+        s.inbox = [...(s.inbox || []), item]
+        return { ...item, inbox_total: s.inbox.length }
+      })
+    },
+  },
+  {
+    name: 'lister_habitudes',
+    description: 'Liste les habitudes (routines) avec leur heure et si elles sont cochées pour la date demandée (aujourd’hui par défaut).',
+    inputSchema: { type: 'object', properties: { date: DATE } },
+    async run(args, ctx) {
+      const { state } = await readState(ctx)
+      const date = args.date || parisDate()
+      const done = new Set(state.habitLogs?.[date] || [])
+      return (state.habits || []).filter(h => !h.archived).map(h => ({ ...pick(h, ['id', 'name', 'emoji', 'time', 'days']), date, fait: done.has(h.id) }))
+    },
+  },
+  {
+    name: 'cocher_habitude',
+    writes: true,
+    description: 'Coche (ou décoche avec fait = false) une habitude pour une date, quand Marwann dit l’avoir faite. Aujourd’hui par défaut.',
+    inputSchema: { type: 'object', required: ['id'], properties: { id: ID, date: DATE, fait: { type: 'boolean' } } },
+    async run(args, ctx) {
+      return mutateState(ctx, s => {
+        const h = findById(s.habits, args.id, 'Habitude')
+        const date = args.date || parisDate()
+        const day = new Set(s.habitLogs?.[date] || [])
+        if (args.fait === false) day.delete(h.id)
+        else day.add(h.id)
+        s.habitLogs = { ...(s.habitLogs || {}), [date]: [...day] }
+        return { id: h.id, name: h.name, date, fait: day.has(h.id) }
+      })
     },
   },
   {

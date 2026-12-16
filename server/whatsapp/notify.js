@@ -7,6 +7,7 @@ import { sendMessage as sendTelegram, keyboardFor } from '../telegram/core.js'
 import { missionCode } from '../../src/lib/missionCommands.js'
 import { MISSION_TYPES, needsHuman } from '../../src/lib/missions.js'
 import { buildBrief } from '../../src/lib/brief.js'
+import { pushReady, pushToOwner } from '../push/core.js'
 
 export const NOTIFY_STATUS = ['proposee', 'question', 'a_valider', 'echec']
 const QUIET_FROM = 22
@@ -41,7 +42,21 @@ const oneLine = text => text.replace(/\n+/g, ' · ')
 
 // Envoie à l'utilisateur : texte libre si la fenêtre de 24 h est ouverte, sinon modèle Meta s'il est configuré.
 // Renvoie un statut : envoyee | modele | hors_fenetre | heures_calmes | non_configuree | erreur.
-export async function deliverToOwner({ db, userId, ownerPhone, telegramChatId = null, buttons = null, text, line = oneLine(text), ignoreQuiet = false, now = new Date(), env = process.env, fetchImpl = fetch }) {
+// La notification push (appareils abonnés dans Intégrations) part en plus de la messagerie : c'est elle qui
+// fait sonner le téléphone, Telegram garde les boutons de décision.
+export async function deliverToOwner({ pushSubscriptions = [], pushTitle = 'Le Cockpit', pushSend, ...args }) {
+  const { db, userId, ownerPhone, telegramChatId = null, text, ignoreQuiet = false, now = new Date(), env = process.env } = args
+  const pushOk = pushReady(pushSubscriptions, env)
+  const messagingOk = !!((telegramChatId && env.TELEGRAM_BOT_TOKEN) || (normalizePhone(ownerPhone) && env.WHATSAPP_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID))
+  if (!pushOk && !messagingOk) return 'non_configuree'
+  if (!ignoreQuiet && isQuietHour(now)) return 'heures_calmes'
+  const pushed = pushOk && (await pushToOwner({ db, userId }, pushSubscriptions, { title: pushTitle, body: text }, { env, ...(pushSend ? { send: pushSend } : {}) })) > 0
+  if (!messagingOk) return pushed ? 'envoyee' : 'erreur'
+  const status = await deliverMessaging({ ...args, ignoreQuiet: true })
+  return pushed && !['envoyee', 'modele'].includes(status) ? 'envoyee' : status
+}
+
+async function deliverMessaging({ db, userId, ownerPhone, telegramChatId = null, buttons = null, text, line = oneLine(text), ignoreQuiet = false, now = new Date(), env = process.env, fetchImpl = fetch }) {
   const to = normalizePhone(ownerPhone)
   const telegramOk = !!(telegramChatId && env.TELEGRAM_BOT_TOKEN)
   const whatsappOk = !!(to && env.WHATSAPP_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID)
@@ -91,7 +106,7 @@ export async function notifyMission(ctx, snap, opts = {}) {
     const m = snap?.mission
     if (!m || !NOTIFY_STATUS.includes(m.status)) return 'sans_objet'
     const now = opts.now || new Date()
-    const status = await deliverToOwner({ db: ctx.db, userId: ctx.userId, ownerPhone: snap.ownerPhone, telegramChatId: snap.telegramChatId, buttons: keyboardFor(m), text: notificationText(m, snap.client), now, ...opts })
+    const status = await deliverToOwner({ db: ctx.db, userId: ctx.userId, ownerPhone: snap.ownerPhone, telegramChatId: snap.telegramChatId, pushSubscriptions: snap.pushSubscriptions, pushTitle: 'Agents', buttons: keyboardFor(m), text: notificationText(m, snap.client), now, ...opts })
     if (status === 'envoyee' || status === 'modele') await markNotified(ctx, [m], status, now)
     return status
   } catch (err) {
@@ -105,17 +120,18 @@ export async function notifyMission(ctx, snap, opts = {}) {
 export async function sendDigest(ctx, state, { now = new Date(), all = false, ...opts } = {}) {
   const ownerPhone = state.settings?.ownerWhatsApp
   const telegramChatId = state.settings?.telegramChatId || null
-  if (!ownerPhone && !telegramChatId) return { skipped: 'ni Telegram ni WhatsApp relié dans Intégrations' }
+  const pushSubscriptions = state.settings?.pushSubscriptions || []
+  if (!ownerPhone && !telegramChatId && !pushSubscriptions.length) return { skipped: 'aucun canal relié dans Intégrations' }
   const todo = needsHuman(state.agentMissions, now.toISOString()).filter(m => all || m.notified?.status !== m.status)
   if (!todo.length) {
     if (!all) return { skipped: 'rien de nouveau à signaler' }
-    return { status: await deliverToOwner({ db: ctx.db, userId: ctx.userId, ownerPhone, telegramChatId, text: "✅ Le Cockpit est bien relié. Aucune décision d'agent n'attend ta réponse pour l'instant.", ignoreQuiet: true, now, ...opts }), decisions: 0 }
+    return { status: await deliverToOwner({ db: ctx.db, userId: ctx.userId, ownerPhone, telegramChatId, pushSubscriptions, text: "✅ Le Cockpit est bien relié. Aucune décision d'agent n'attend ta réponse pour l'instant.", ignoreQuiet: true, now, ...opts }), decisions: 0 }
   }
   const label = { proposee: 'Proposition', question: 'Question', a_valider: 'À valider' }
   const items = todo.slice(0, 6).map(m => `• ${label[m.status]} : ${clip(m.title, 80)} (${missionCode(m.id)})`)
   const more = todo.length > items.length ? `\n…et ${todo.length - items.length} autre(s).` : ''
   const text = `🤖 ${todo.length} décision${todo.length > 1 ? 's' : ''} t'attend${todo.length > 1 ? 'ent' : ''} dans le Cockpit :\n${items.join('\n')}${more}\n\nRéponds OUI, NON, PLUS TARD ou JAMAIS suivi du code, ou ouvre la page Agents.`
-  const status = await deliverToOwner({ db: ctx.db, userId: ctx.userId, ownerPhone, telegramChatId, text, ignoreQuiet: true, now, ...opts })
+  const status = await deliverToOwner({ db: ctx.db, userId: ctx.userId, ownerPhone, telegramChatId, pushSubscriptions, pushTitle: 'Agents', text, ignoreQuiet: true, now, ...opts })
   if (status === 'envoyee' || status === 'modele') await markNotified(ctx, todo, status, now)
   return { status, decisions: todo.length }
 }
@@ -125,8 +141,8 @@ export async function sendDigest(ctx, state, { now = new Date(), all = false, ..
 export async function sendBrief(ctx, state, { now = new Date(), ...opts } = {}) {
   const st = state.settings || {}
   if (st.dailyBrief === false) return { skipped: 'brief du matin désactivé' }
-  if (!st.ownerWhatsApp && !st.telegramChatId) return { skipped: 'ni Telegram ni WhatsApp relié dans Intégrations' }
+  if (!st.ownerWhatsApp && !st.telegramChatId && !st.pushSubscriptions?.length) return { skipped: 'aucun canal relié dans Intégrations' }
   const b = buildBrief(state, now)
   if (!b.today.length && !b.overdue.length && !b.appointments.length) return { skipped: 'rien à signaler' }
-  return { status: await deliverToOwner({ db: ctx.db, userId: ctx.userId, ownerPhone: st.ownerWhatsApp, telegramChatId: st.telegramChatId || null, text: b.text, ignoreQuiet: true, now, ...opts }) }
+  return { status: await deliverToOwner({ db: ctx.db, userId: ctx.userId, ownerPhone: st.ownerWhatsApp, telegramChatId: st.telegramChatId || null, pushSubscriptions: st.pushSubscriptions || [], pushTitle: 'Brief du jour', text: b.text, ignoreQuiet: true, now, ...opts }) }
 }

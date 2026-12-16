@@ -12,7 +12,7 @@ const call = (name, args, ctx) => handleRpc({ jsonrpc: '2.0', id: 1, method: 'to
 
 test('profil assistant : tâches et brief seulement, rien sur les clients, WhatsApp ou les missions', async () => {
   const names = await list('assistant')
-  assert.deepEqual(names.sort(), ['brief_du_jour', 'creer_tache', 'lister_missions', 'lister_projets', 'lister_taches', 'modifier_tache', 'tableau_de_bord'])
+  assert.deepEqual(names.sort(), ['brief_du_jour', 'capturer', 'cocher_habitude', 'creer_rendez_vous', 'creer_tache', 'lister_habitudes', 'lister_missions', 'lister_projets', 'lister_rendez_vous', 'lister_taches', 'modifier_rendez_vous', 'modifier_tache', 'tableau_de_bord'])
   for (const n of ['repondre_whatsapp', 'lire_conversation_whatsapp', 'lister_clients', 'modifier_client', 'demarrer_mission', 'proposer_mission']) {
     const r = await call(n, {}, { scope: 'assistant' })
     assert.match(r.error.message, /non autorisé/, n)
@@ -87,4 +87,26 @@ test('fait_par_moi : la tâche terminée reste celle de l’utilisateur', async 
   assert.equal((await tool.run({ id: 't1', status: 'done' }, ctx)).completedBy, 'Instinct')
   const mine = await tool.run({ id: 't2', status: 'done', fait_par_moi: true }, ctx)
   assert.ok(mine.completedAt && !mine.completedBy)
+})
+
+test('rendez-vous, Inbox et habitudes : ce que l’assistant note arrive dans le store', async () => {
+  const db = memDb({ projects: [], appointments: [{ id: 'old', title: 'Passé', date: '2020-01-01', time: '10:00' }], inbox: [], habits: [{ id: 'h1', name: 'Sport' }, { id: 'h2', name: 'Vieux', archived: true }], habitLogs: {} })
+  const ctx = { db, userId: 'u', actorLabel: 'Instinct' }
+  const run = (name, args = {}) => TOOLS.find(t => t.name === name).run(args, ctx)
+  const rdv = await run('creer_rendez_vous', { title: 'Appel Nefsy', date: '2099-01-05', time: '14:30', duree_min: 30, lieu: 'Visio' })
+  assert.equal(rdv.duree_min, 30)
+  assert.equal(rdv.createdBy, 'Instinct')
+  const state = () => db.tables.user_state[0].state
+  assert.equal(state().appointments.at(-1).duration, 1800)
+  assert.deepEqual((await run('lister_rendez_vous')).map(a => a.title), ['Appel Nefsy'])
+  assert.equal((await run('modifier_rendez_vous', { id: rdv.id, time: '15:00' })).time, '15:00')
+  await assert.rejects(run('modifier_rendez_vous', { id: 'inconnu' }), /introuvable/)
+  assert.equal((await run('capturer', { text: 'Idée de vidéo' })).inbox_total, 1)
+  assert.equal(state().inbox[0].type, 'task')
+  assert.deepEqual((await run('lister_habitudes', { date: '2026-12-16' })).map(h => [h.id, h.fait]), [['h1', false]])
+  await run('cocher_habitude', { id: 'h1', date: '2026-12-16' })
+  await run('cocher_habitude', { id: 'h1', date: '2026-12-16' })
+  assert.deepEqual(state().habitLogs['2026-12-16'], ['h1'])
+  assert.equal((await run('cocher_habitude', { id: 'h1', date: '2026-12-16', fait: false })).fait, false)
+  for (const n of ['creer_rendez_vous', 'modifier_rendez_vous', 'capturer', 'cocher_habitude']) assert.ok(TOOLS.find(t => t.name === n).writes, n)
 })

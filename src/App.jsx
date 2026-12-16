@@ -20,6 +20,7 @@ import { localDateStr } from '@/lib/backup'
 import { pickNextAction } from '@/lib/priorities'
 import { toast } from '@/lib/toast'
 import { playSound, notify } from '@/lib/sound'
+import MobileCapture from '@/components/MobileCapture'
 import VoiceCapture from '@/components/VoiceCapture'
 import CheckinOverlay from '@/components/CheckinOverlay'
 import WeeklyWrapped from '@/components/WeeklyWrapped'
@@ -406,6 +407,7 @@ function AppInner() {
     }
   }
 
+  const [captureOpen, setCaptureOpen] = useState(false)
   const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 639px)').matches)
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 639px)')
@@ -428,7 +430,7 @@ function AppInner() {
         setActivePage={setActivePage}
         timerRunning={timerRunning}
         compact={isImmersive && !isMobile}
-        onCapture={() => setCmdOpen(true)}
+        onCapture={() => setCaptureOpen(true)}
       />
 
       {/* Contenu : barre du haut et bandeau « À traiter » communs, puis la page */}
@@ -484,6 +486,7 @@ function AppInner() {
       <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
 
       <VoiceCapture />
+      <MobileCapture open={captureOpen} onOpenChange={setCaptureOpen} onOpenSearch={() => setCmdOpen(true)} />
       <CheckinOverlay />
       <AppointmentReminders onNavigate={setActivePage} />
       <AgentNotifications onNavigate={setActivePage} />

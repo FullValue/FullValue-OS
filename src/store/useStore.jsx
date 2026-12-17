@@ -80,6 +80,8 @@ const INITIAL_STATE = {
   etsy: { mode: 'demo', shops: [], collections: [], favorites: [], notes: {}, columns: null, observations: [] },
   // Missions d'agents (OpenClaw, Uly) : propositions, accords et livraisons. Voir src/lib/missions.js.
   agentMissions: [],
+  // Corbeille des suppressions faites par un agent (outils MCP « supprimer » / « restaurer »).
+  agentTrash: [],
   // Traces des suppressions ({ id: date }) : la synchro s'en sert pour ne pas ressusciter un élément supprimé.
   _deleted: {},
 }
@@ -358,6 +360,7 @@ function loadState() {
           creativeAssets: parsed.creativeAssets || [],
           montages: parsed.montages || [],
           agentMissions: parsed.agentMissions || [],
+          agentTrash: parsed.agentTrash || [],
           etsy: { ...INITIAL_STATE.etsy, ...(parsed.etsy || {}) },
           settings: { ...INITIAL_STATE.settings, ...(parsed.settings || {}), prayerTimes: { ...INITIAL_STATE.settings.prayerTimes, ...(parsed.settings?.prayerTimes || {}) } },
         }

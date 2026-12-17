@@ -1,6 +1,6 @@
 // Facturation : totaux, numérotation, retards et chiffre d'affaires.
 // Les devis et factures vivent dans state.clientInvoices (kind: 'quote' | 'invoice').
-import { localDateStr } from '@/lib/backup'
+import { localDateStr } from './backup.js'
 
 export const INVOICE_STATUS = {
   to_emit: { label: 'Brouillon', tone: 'off' },

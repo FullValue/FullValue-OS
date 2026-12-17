@@ -1,6 +1,7 @@
 // Outils MCP branchés sur le store réel du Cockpit (user_state) : tâches, projets,
 // Studio Créatif (veille, assets, montages) et Sourcing Etsy. Utilisables par Claude, ChatGPT, Codex…
 import { readState, mutateState, findById, newId } from './state.js'
+import { checkValue } from './modules.js'
 import { needsHuman } from '../../src/lib/missions.js'
 import { buildBrief, parisDate } from '../../src/lib/brief.js'
 import { demoDataset } from '../../src/lib/etsy/demo.js'
@@ -43,13 +44,31 @@ function pick(obj, keys) {
 
 const HOUR = { type: 'string', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$', description: 'Heure HH:MM' }
 const appointmentView = a => ({ ...pick(a, ['id', 'title', 'date', 'time', 'location', 'link', 'note', 'clientId', 'projectId', 'reminderMin', 'createdBy']), duree_min: Math.round((a.duration || 3600) / 60) })
-const taskView = t => pick(t, ['id', 'title', 'projectId', 'clientId', 'status', 'impact', 'dueDate', 'today', 'notes', 'goalId', 'createdAt', 'completedAt', 'createdBy', 'completedBy'])
+const taskView = t => pick(t, ['id', 'title', 'projectId', 'clientId', 'status', 'impact', 'dueDate', 'today', 'notes', 'goalId', 'tags', 'checklist', 'startDate', 'createdAt', 'completedAt', 'createdBy', 'completedBy'])
 const creativeView = c => pick(c, ['id', 'competitor', 'platform', 'format', 'title', 'sourceUrl', 'notes', 'tags', 'status', 'verdict', 'score', 'angle', 'hook', 'adaptation', 'createdAt'])
 
 async function signedUrl(ctx, item) {
   if (!item?.filePath) return item?.url || null
   const { data } = await ctx.db.storage.from(BUCKET).createSignedUrl(item.filePath, 3600)
   return data?.signedUrl || null
+}
+
+// Détails de tâche communs à la création et à la modification.
+const TASK_DETAILS = {
+  goal_id: { type: 'string', description: 'Objectif trimestriel lié' }, start_date: DATE,
+  tags: { type: 'array', maxItems: 20, items: { type: 'string', maxLength: 60 } },
+  checklist: { type: 'array', maxItems: 50, description: 'Sous-tâches ; remplace toute la liste', items: { type: 'object', required: ['label'], properties: { label: { type: 'string', maxLength: 300 }, done: { type: 'boolean' } } } },
+}
+function applyTaskDetails(s, t, args) {
+  const a = checkValue({ type: 'object', properties: TASK_DETAILS }, args, 'arguments')
+  if (a.goal_id) findById(s.goals, a.goal_id, 'Objectif')
+  if (a.goal_id !== undefined) t.goalId = a.goal_id || null
+  if (a.start_date) t.startDate = a.start_date
+  if (a.tags) t.tags = a.tags.filter(Boolean)
+  if (a.checklist) {
+    t.checklist = a.checklist.map((c, i) => ({ id: t.checklist?.find(x => x.label === c.label)?.id || newId(), label: c.label, done: !!c.done, order: i }))
+    t.progressPercentage = t.checklist.length ? Math.round((t.checklist.filter(c => c.done).length / t.checklist.length) * 100) : null
+  }
 }
 
 function assertProject(state, id) {
@@ -126,7 +145,8 @@ export const COCKPIT_TOOLS = [
       properties: {
         title: { type: 'string' }, project_id: ID, client_id: ID, notes: { type: 'string' },
         impact: { type: 'string', enum: IMPACT }, due_date: DATE,
-        today: { type: 'boolean', description: 'À faire aujourd’hui' },
+        today: { type: 'boolean', description: 'À faire aujourd’hui' }, ...TASK_DETAILS,
+        inbox_id: { type: 'string', description: "Élément de l'Inbox transformé en tâche : il est retiré de l'Inbox" },
       },
     },
     async run(args, ctx) {
@@ -138,6 +158,12 @@ export const COCKPIT_TOOLS = [
           impact: args.impact || 'medium', ship80: false, ship80Delivered: false, today: !!args.today,
           dueDate: args.due_date || null, notes: str(args.notes) || '', tags: [], checklist: [],
           orderIndex: Date.now(), createdAt: now(), updatedAt: now(), completedAt: null, createdBy: ctx.actorLabel,
+        }
+        applyTaskDetails(s, task, args)
+        if (args.inbox_id) {
+          findById(s.inbox, args.inbox_id, 'Élément de l’Inbox')
+          s.inbox = s.inbox.filter(i => i.id !== args.inbox_id)
+          s._deleted = { ...(s._deleted || {}), [args.inbox_id]: now() }
         }
         s.tasks = [...(s.tasks || []), task]
         return taskView(task)
@@ -276,7 +302,8 @@ export const COCKPIT_TOOLS = [
       properties: {
         id: ID, title: { type: 'string' }, notes: { type: 'string' }, project_id: ID, client_id: ID,
         status: { type: 'string', enum: TASK_STATUS }, impact: { type: 'string', enum: IMPACT },
-        due_date: DATE, today: { type: 'boolean' },
+        due_date: DATE, today: { type: 'boolean' }, ...TASK_DETAILS,
+        sans_echeance: { type: 'boolean', description: 'Vrai pour retirer la date d’échéance' },
         fait_par_moi: { type: 'boolean', description: 'Avec status = done : vrai seulement si Marwann dit avoir fait la tâche lui-même (elle compte alors pour lui).' },
       },
     },
@@ -291,7 +318,9 @@ export const COCKPIT_TOOLS = [
         if (args.client_id !== undefined) t.clientId = args.client_id || null
         if (args.impact) t.impact = args.impact
         if (args.due_date !== undefined) t.dueDate = args.due_date
+        if (args.sans_echeance) t.dueDate = null
         if (args.today !== undefined) t.today = args.today
+        applyTaskDetails(s, t, args)
         if (args.status && args.status !== t.status) {
           t.completedAt = args.status === 'done' ? now() : null
           // Terminée par un agent : ne compte pas dans l'XP ni les séries de l'utilisateur.

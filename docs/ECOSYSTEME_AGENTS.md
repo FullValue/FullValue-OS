@@ -20,7 +20,14 @@ Définis dans `src/lib/mcpScopes.js`, choisis à la création du jeton (Intégra
 - `assistant` : brief, tâches (`creer_tache`, `modifier_tache`), rendez-vous (`lister_rendez_vous`, `creer_rendez_vous`, `modifier_rendez_vous`), Inbox (`capturer`), habitudes (`lister_habitudes`, `cocher_habitude`), lecture des projets et des missions. Pas de fiches clients, pas de WhatsApp, pas de missions, pas d'Etsy.
 - `executant` : lecture des tâches et dossiers clients + cycle de mission. Pas de modification directe des tâches, pas de WhatsApp.
 - `lecture` : tous les outils de lecture, aucune écriture.
-- `complet` : tout. Jetons créés avant la migration.
+- `complet` : tout, y compris facturation, réglages et suppression. Jetons créés avant la migration. C'est le profil de **Muse** (Meta), choisi comme assistant personnel le 17/12/2026 : il ne demande pas la migration 010.
+
+## Ce que le profil « complet » couvre
+
+`server/mcp/modules.js` génère « lister_… » et « enregistrer_… » (création, ou modification avec `id`) pour : affaires, objectifs, habitudes, notes et documents clients, factures et devis, sessions de temps, ressources, formations, événements, pôles, récompenses. S'y ajoutent prières, bilans, notes de projet, Inbox, réglages et chiffre d'affaires. Pour ajouter un module : une fiche dans `MODULES`.
+
+- **Supprimer** : sans `confirmer`, l'outil renvoie seulement ce qui partirait. Une copie reste dans `state.agentTrash` (100 dernières), récupérable avec `restaurer`.
+- **Hors de portée de tout agent** : approuver une mission, modifier l'IBAN, lire les jetons, les abonnements push, Telegram ou le numéro WhatsApp, lancer une génération Kie.ai payante, envoyer un fichier, piloter le minuteur, acheter une récompense.
 
 Sans la migration 010, tout continue de marcher mais seuls des jetons `complet` peuvent être créés.
 

@@ -6,7 +6,8 @@ import { toolAllowed } from '../../src/lib/mcpScopes.js'
 const SUPPORTED_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 
 const INSTRUCTIONS = `Tu es connecté au Cockpit, l'OS personnel de Marwann.
-Tu peux lire et modifier ses projets et tâches, son Studio Créatif (veille des créas concurrentes, assets, montages) et son Sourcing Etsy.
+Tu peux lire et modifier tout son Cockpit : pôles, tâches, rendez-vous, calendrier, Inbox, habitudes, prières, bilans, objectifs, pipeline, clients (notes, documents), factures et devis, temps passé, ressources, formation, récompenses, réglages, Studio Créatif et Sourcing Etsy. « lister_… » lit, « enregistrer_… » crée ou modifie.
+N'agis que sur ce que Marwann te demande. Avant de supprimer, montre-lui ce qui partira ; « restaurer » annule une suppression. N'invente ni montant, ni date, ni client.
 Pour analyser une créa : « voir_crea » (regarde le média si tu peux), puis « enregistrer_analyse_crea » ; d'autres IA ont pu déposer leur analyse, compare-la à la tienne.
 Etsy : ne présente jamais des données de démonstration comme réelles et n'invente aucune vente ni CA.
 Dossiers clients : « lister_clients » donne les fiches et leurs liens (site, dépôt).
@@ -17,10 +18,10 @@ Assistant personnel : « brief_du_jour » donne le point du matin prêt à envoy
 Réponds en français. Commence par « tableau_de_bord » si tu as besoin de contexte.`
 
 // Indications MCP pour les clients (OpenClaw, Claude…) : lecture seule ou non, effet hors du Cockpit ou non.
-// Aucun outil ne supprime de données ; seul l'envoi WhatsApp agit sur l'extérieur.
+// Seul « supprimer » retire des données (copie en corbeille) ; seul l'envoi WhatsApp agit sur l'extérieur.
 const READ_ONLY = /^(lister_|lire_|voir_|tableau_de_bord$|brief_du_jour$|journal_activite$|taches_delegables$|etsy_(donnees|recherche_produits|boutique|tendances)$)/
 export function annotationsOf(name) {
-  return { readOnlyHint: READ_ONLY.test(name), destructiveHint: false, openWorldHint: name === 'repondre_whatsapp' || name.startsWith('etsy_recherche') || name === 'etsy_boutique' }
+  return { readOnlyHint: READ_ONLY.test(name), destructiveHint: name === 'supprimer', openWorldHint: name === 'repondre_whatsapp' || name.startsWith('etsy_recherche') || name === 'etsy_boutique' }
 }
 
 const toolsById = new Map(TOOLS.map(t => [t.name, t]))

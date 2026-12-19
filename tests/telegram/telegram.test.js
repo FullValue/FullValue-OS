@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { memDb } from '../helpers.js'
 import { verifySecret, keyboardFor, tg } from '../../server/telegram/core.js'
 import { handleTelegramUpdate } from '../../server/telegram/agents.js'
-import { deliverToOwner } from '../../server/whatsapp/notify.js'
+import { deliverToOwner } from '../../server/notify.js'
 
 const CHAT = 4242
 const env = { TELEGRAM_BOT_TOKEN: 'bot:SECRET' }

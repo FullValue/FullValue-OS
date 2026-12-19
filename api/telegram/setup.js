@@ -3,7 +3,7 @@
 //   POST { action: 'connect' } → enregistre le webhook auprès de Telegram
 //   POST { action: 'test' }    → envoie un message de test au chat relié
 import { serviceClient } from '../../server/mcp/auth.js'
-import { resolveOwnerId } from '../../server/whatsapp/core.js'
+import { resolveOwnerId } from '../../server/owner.js'
 import { readState } from '../../server/mcp/state.js'
 import { tg, sendMessage } from '../../server/telegram/core.js'
 

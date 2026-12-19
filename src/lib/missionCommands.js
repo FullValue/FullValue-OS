@@ -1,6 +1,6 @@
-// Réponses de l'utilisateur à une mission d'agent par message (WhatsApp) : « OUI a1b2 », « NON a1b2 trop cher »,
+// Réponses de l'utilisateur à une mission d'agent par message (Telegram) : « OUI a1b2 », « NON a1b2 trop cher »,
 // « PLUS TARD a1b2 », « JAMAIS a1b2 », « REP a1b2 la Suisse romande ». Logique pure, partagée et testable.
-// Seul le webhook, après vérification de la signature Meta et du numéro de l'utilisateur, appelle applyOwnerCommand.
+// Seul le webhook Telegram, après vérification de son secret et du chat relié, appelle applyOwnerCommand.
 import { applyTransition, withEvent, MISSION_STATUS } from './missions.js'
 
 const VERB = /^(oui|non|jamais|plus tard|plustard|tard|r[ée]p(?:onse|ondre)?)(?![a-zà-ÿ0-9])[\s:,.!-]*/i
@@ -56,7 +56,7 @@ export function applyOwnerCommand(s, cmd, replyCode = null, now = new Date().toI
   if (hit.error === 'ambigu') return { changed: false, reply: 'Plusieurs missions portent ce code : ouvre la page Agents du Cockpit.' }
   if (hit.error) return { changed: false, reply: pendingList(hit.eligible, cmd.verb) }
   const { mission: m, text } = hit
-  const note = text ? `${text} (WhatsApp)` : 'via WhatsApp'
+  const note = text ? `${text} (message)` : 'par message'
   const opts = { actor: 'me', text: note, now }
   switch (cmd.verb) {
     case 'oui':
@@ -66,11 +66,11 @@ export function applyOwnerCommand(s, cmd, replyCode = null, now = new Date().toI
       Object.assign(m, applyTransition(m, 'refuser', opts))
       return { changed: true, reply: `🚫 Refusée : « ${m.title} ».` }
     case 'tard': {
-      Object.assign(m, withEvent({ ...m, snoozeUntil: new Date(new Date(now).getTime() + SNOOZE_DAYS * 86400000).toISOString() }, 'reporter', 'me', 'via WhatsApp', now))
+      Object.assign(m, withEvent({ ...m, snoozeUntil: new Date(new Date(now).getTime() + SNOOZE_DAYS * 86400000).toISOString() }, 'reporter', 'me', 'par message', now))
       return { changed: true, reply: `⏰ Reportée de ${SNOOZE_DAYS} jours : « ${m.title} ».` }
     }
     case 'jamais': {
-      Object.assign(m, applyTransition(m, 'refuser', { ...opts, text: 'Ne plus proposer cette tâche (WhatsApp).' }))
+      Object.assign(m, applyTransition(m, 'refuser', { ...opts, text: 'Ne plus proposer cette tâche (message).' }))
       const task = (s.tasks || []).find(t => t.id === m.taskId)
       if (task) { task.agentOptOut = true; task.updatedAt = now }
       return { changed: true, reply: `🚫 Refusée, et plus jamais proposée : « ${m.title} ».` }

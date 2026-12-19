@@ -2,7 +2,7 @@
 // Un agent (OpenClaw, Uly…) lit les tâches, PROPOSE une mission, puis n'agit qu'après l'accord donné
 // par l'humain dans l'app. Aucun outil de ce fichier ne permet d'approuver, de refuser ni de valider.
 import { readState, mutateState, findById, newId } from './state.js'
-import { notifyMission } from '../whatsapp/notify.js'
+import { notifyMission } from '../notify.js'
 import {
   MISSION_TYPES, MISSION_STATUS, ACTIVE_STATUS, MAX_PENDING_PROPOSALS, CLIENT_LINK_KINDS,
   applyTransition, withEvent, activeMissionForTask, delegableTasks, isSnoozed, cleanUrl,
@@ -57,14 +57,14 @@ function missionView(m, state, full = false) {
   return { ...base, plan: m.plan, livrable: m.deliverable, manque: m.missing || [], limites: m.limits || null, resultat: m.result || null, liens_client: client?.links || [], evenements: m.events || [] }
 }
 
-// Écrit, puis prévient l'utilisateur sur WhatsApp si la mission attend une décision de sa part.
+// Écrit, puis prévient l'utilisateur (push, Telegram) si la mission attend une décision de sa part.
 // Le statut de l'envoi est renvoyé à l'agent (champ « notification ») ; un échec d'envoi ne fait jamais échouer l'outil.
 async function writeAndNotify(ctx, fn) {
   let snap = null
   const view = await mutateState(ctx, s => {
     const v = fn(s)
     const m = (s.agentMissions || []).find(x => x.id === v.id)
-    snap = { ownerPhone: s.settings?.ownerWhatsApp || null, telegramChatId: s.settings?.telegramChatId || null, pushSubscriptions: s.settings?.pushSubscriptions || [], mission: structuredClone(m), client: (s.clients || []).find(c => c.id === m?.clientId)?.name || null }
+    snap = { telegramChatId: s.settings?.telegramChatId || null, pushSubscriptions: s.settings?.pushSubscriptions || [], mission: structuredClone(m), client: (s.clients || []).find(c => c.id === m?.clientId)?.name || null }
     return v
   })
   return { ...view, notification: await notifyMission(ctx, snap) }

@@ -1,5 +1,5 @@
 // Telegram (API Bot) : envoi de messages avec boutons, vérification du secret du webhook.
-// Pas de fenêtre de 24 h ni de modèle à faire valider, contrairement à WhatsApp.
+// Pas de fenêtre de 24 h ni de modèle à faire valider.
 import { timingSafeEqual } from 'node:crypto'
 import { missionCode } from '../../src/lib/missionCommands.js'
 

@@ -2,7 +2,7 @@
 
 Quand un agent (OpenClaw, Uly…) propose une mission, pose une question, livre ou échoue, le Cockpit t'écrit sur Telegram. Sous chaque proposition : **[✅ Oui] [❌ Non] [⏰ Plus tard] [🚫 Jamais]**. Pour une question, réponds directement au message. Pas de message entre 22 h et 8 h (heure de Paris) : un récapitulatif part à 8 h (`/api/agents-notify`). Écrire n'importe quoi au bot renvoie ce qui t'attend.
 
-Pas de fenêtre de 24 h ni de modèle à faire valider, contrairement à WhatsApp (`docs/WHATSAPP.md`). Si Telegram et WhatsApp sont tous deux reliés, Telegram passe en premier.
+Pas de fenêtre de 24 h ni de modèle à faire valider. La notification push part en plus, c'est elle qui fait sonner le téléphone.
 
 ## Mise en place (une fois)
 

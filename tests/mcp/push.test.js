@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { dueReminders, prunePushLog, parisMinutes } from '../../src/lib/reminders.js'
 import { sendPush, pushToOwner, sendReminders } from '../../server/push/core.js'
-import { deliverToOwner } from '../../server/whatsapp/notify.js'
+import { deliverToOwner } from '../../server/notify.js'
 import { memDb } from '../helpers.js'
 
 // 16 décembre 2026, 14:00 à Paris (13:00 UTC, heure d'hiver).

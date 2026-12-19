@@ -4,9 +4,9 @@
 //  • Même appel avec ?tick=1 : rappels push seulement, pour un planificateur plus fréquent (docs/NOTIFICATIONS.md).
 //  • POST avec le jeton de session Supabase : notification de test vers les appareils de l'utilisateur connecté.
 import { serviceClient } from '../server/mcp/auth.js'
-import { resolveOwnerId } from '../server/whatsapp/core.js'
+import { resolveOwnerId } from '../server/owner.js'
 import { readState } from '../server/mcp/state.js'
-import { sendDigest, sendBrief } from '../server/whatsapp/notify.js'
+import { sendDigest, sendBrief } from '../server/notify.js'
 import { pushToOwner, sendReminders } from '../server/push/core.js'
 
 export const config = { maxDuration: 60 }

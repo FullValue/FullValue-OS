@@ -4,7 +4,7 @@
 // privée compte ; aucun outil MCP ne peut lire ou changer ces réglages.
 import { readState, mutateState } from '../mcp/state.js'
 import { tg, sendMessage } from './core.js'
-import { sendDigest } from '../whatsapp/notify.js'
+import { sendDigest } from '../notify.js'
 import { parseOwnerCommand, applyOwnerCommand, codeFromBody } from '../../src/lib/missionCommands.js'
 
 export async function handleTelegramUpdate(update, { db, ownerId, env = process.env, fetchImpl = fetch, now = new Date() }) {

@@ -10,23 +10,23 @@ import { memDb } from '../helpers.js'
 const list = async scope => (await handleRpc({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, { scope })).result.tools.map(t => t.name)
 const call = (name, args, ctx) => handleRpc({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }, ctx)
 
-test('profil assistant : tâches et brief seulement, rien sur les clients, WhatsApp ou les missions', async () => {
+test('profil assistant : tâches et brief seulement, rien sur les clients ni les missions', async () => {
   const names = await list('assistant')
   assert.deepEqual(names.sort(), ['brief_du_jour', 'capturer', 'cocher_habitude', 'creer_rendez_vous', 'creer_tache', 'lister_habitudes', 'lister_missions', 'lister_projets', 'lister_rendez_vous', 'lister_taches', 'modifier_rendez_vous', 'modifier_tache', 'tableau_de_bord'])
-  for (const n of ['repondre_whatsapp', 'lire_conversation_whatsapp', 'lister_clients', 'modifier_client', 'demarrer_mission', 'proposer_mission']) {
+  for (const n of ['enregistrer_facture', 'lister_notes_clients', 'lister_clients', 'modifier_client', 'demarrer_mission', 'proposer_mission']) {
     const r = await call(n, {}, { scope: 'assistant' })
     assert.match(r.error.message, /non autorisé/, n)
   }
 })
 
-test('profil lecture : aucune écriture ; profil exécutant : pas de WhatsApp ni de modification directe', async () => {
+test('profil lecture : aucune écriture ; profil exécutant : pas de modification directe', async () => {
   const writes = new Set(TOOLS.filter(t => t.writes).map(t => t.name))
   const lecture = await list('lecture')
   assert.ok(lecture.length > 5)
   assert.ok(lecture.every(n => !writes.has(n)), 'un outil d’écriture est exposé en lecture seule')
-  assert.ok(!lecture.includes('repondre_whatsapp') && !lecture.includes('envoyer_demande'))
+  assert.ok(!lecture.includes('supprimer') && !lecture.includes('enregistrer_facture'))
   const exe = await list('executant')
-  assert.ok(exe.includes('livrer_mission') && !exe.includes('modifier_tache') && !exe.includes('repondre_whatsapp'))
+  assert.ok(exe.includes('livrer_mission') && !exe.includes('modifier_tache') && !exe.includes('enregistrer_facture'))
 })
 
 test('sans profil ou « complet » : tout ; profil inconnu : rien ; chaque profil autorisé existe vraiment', async () => {

@@ -362,7 +362,7 @@ const SETTINGS = {
   brief_du_matin: ['dailyBrief', BOOL], sons: ['sounds', BOOL], contexte_marque: ['studioBrand', desc(LONG, 'Contexte de marque du Studio Créatif')],
 }
 
-// Réglages lisibles par un agent. Jetons, abonnements push, Telegram et numéro WhatsApp ne sont jamais renvoyés ; l'IBAN est masqué.
+// Réglages lisibles par un agent. Jetons, abonnements push, Telegram et numéro de téléphone ne sont jamais renvoyés ; l'IBAN est masqué.
 function settingsView(s) {
   const st = s.settings || {}
   const iban = String(st.billing?.iban || '').replace(/\s/g, '')

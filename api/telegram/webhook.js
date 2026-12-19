@@ -1,7 +1,7 @@
 // Webhook Telegram : POST avec le secret TELEGRAM_WEBHOOK_SECRET (en-tête X-Telegram-Bot-Api-Secret-Token).
 // Répond toujours 200 une fois le secret vérifié : Telegram ne doit pas rejouer une décision.
 import { serviceClient } from '../../server/mcp/auth.js'
-import { resolveOwnerId } from '../../server/whatsapp/core.js'
+import { resolveOwnerId } from '../../server/owner.js'
 import { verifySecret } from '../../server/telegram/core.js'
 import { handleTelegramUpdate } from '../../server/telegram/agents.js'
 

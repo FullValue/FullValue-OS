@@ -4,7 +4,7 @@ import {
   Home, Inbox, Calendar, CalendarClock, CheckSquare, Timer,
   BookOpen, GraduationCap,
   Users, LayoutDashboard, ChevronDown, LogOut, HardDrive, Plug, Flame,
-  Pencil, Trash2, Check, X, Plus, Menu, Building2, ClipboardCheck, MessageCircle, Repeat, Target, KanbanSquare, Receipt, Trophy, Mountain, Clapperboard, ShoppingBag,
+  Pencil, Trash2, Check, X, Plus, Menu, Building2, ClipboardCheck, Repeat, Target, KanbanSquare, Receipt, Trophy, Mountain, Clapperboard, ShoppingBag,
   Bot, ChevronLeft, Search, FolderPlus, Mic, Sparkles } from 'lucide-react'
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable'
@@ -13,7 +13,6 @@ import { needsHuman } from '@/lib/missions'
 import { useStore } from '@/store/useStore'
 import { useAuth } from '@/contexts/AuthContext'
 import { useGame } from '@/hooks/useGame'
-import { useWhatsApp } from '@/contexts/WhatsAppContext'
 import { useCloudSync } from '@/contexts/CloudSyncContext'
 import ProjectQuickAdd from '@/components/layout/ProjectQuickAdd'
 import { toast, toastUndo } from '@/lib/toast'
@@ -34,7 +33,6 @@ const NAV_GROUPS = [
     items: [
       { id: 'journee',    label: 'Journée',     Icon: Home },
       { id: 'inbox',      label: 'Inbox',       Icon: Inbox,       badge: true },
-      { id: 'messages',   label: 'Messages',    Icon: MessageCircle, waBadge: true },
       { id: 'agents',     label: 'Agents',      Icon: Bot,         agentBadge: true },
       { id: 'calendrier', label: 'Calendrier',  Icon: Calendar },
       { id: 'rendez-vous', label: 'Rendez-vous', Icon: CalendarClock },
@@ -218,7 +216,7 @@ function MobileMenuDrawer({ isOpen, onClose, activePage, setActivePage, projects
               <div className="grid grid-cols-4 gap-x-1 gap-y-3">
                 {section.items.map(item => {
                   const isActive = activePage === item.id
-                  const count = item.waBadge ? badges.wa : item.agentBadge ? badges.agents : 0
+                  const count = item.agentBadge ? badges.agents : 0
                   return (
                     <button key={item.id} type="button" onClick={() => handlePick(item.id)} className="flex flex-col items-center gap-1.5 transition-transform active:scale-90">
                       <span className="sb11-tile" data-active={isActive || undefined}>
@@ -308,7 +306,7 @@ function XpRing({ progress, level }) {
 
 function SidebarV11({
   activePage, go, collapsed, onToggle, timerRunning, onCapture, onOpenPalette,
-  inboxCount, waUnread, agentCount, user, userInitials, signOut,
+  inboxCount, agentCount, user, userInitials, signOut,
   projects, sensors, onProjectDragEnd,
   editingId, editName, setEditName, editEmoji, setEditEmoji, startEdit, saveEdit, cancelEdit, onDeleteProject,
   addingProject, openAddProject, closeAddProject, newName, setNewName, newEmoji, setNewEmoji, onAddProject,
@@ -316,7 +314,7 @@ function SidebarV11({
   const game = useGame()
   const { status } = useCloudSync()
   const ulycomExpanded = activePage === 'projet_p1' || activePage === 'ulycom_clients'
-  const badgeOf = it => (it.badge ? inboxCount : it.waBadge ? waUnread : it.agentBadge ? agentCount : 0)
+  const badgeOf = it => (it.badge ? inboxCount : it.agentBadge ? agentCount : 0)
   const displayName = user?.user_metadata?.full_name || (user?.local ? 'Accès local' : (user?.email || '').split('@')[0])
   const statusColor = status === 'synced' ? '#5ee39a' : status === 'offline' ? '#ff6b7d' : status === 'local' ? 'rgba(255,255,255,0.55)' : '#ffd166'
 
@@ -506,7 +504,6 @@ export default function FloatingNavbar({ activePage, setActivePage, timerRunning
   const [peek, setPeek] = useState(false)
   const inboxCount = state.inbox.length
   const agentCount = needsHuman(state.agentMissions).length
-  const wa = useWhatsApp()
 
   const isCollapsed = compact ? !peek : collapsed
   useEffect(() => {
@@ -597,7 +594,6 @@ export default function FloatingNavbar({ activePage, setActivePage, timerRunning
         onCapture={onCapture}
         onOpenPalette={onOpenPalette}
         inboxCount={inboxCount}
-        waUnread={wa?.unread || 0}
         agentCount={agentCount}
         user={user}
         userInitials={userInitials}
@@ -630,7 +626,7 @@ export default function FloatingNavbar({ activePage, setActivePage, timerRunning
         setActivePage={setActivePage}
         timerRunning={timerRunning}
         inboxCount={inboxCount}
-        menuBadge={agentCount + (wa?.unread || 0)}
+        menuBadge={agentCount}
         onOpenMenu={() => setMobileMenuOpen(true)}
         onCapture={onCapture}
       />
@@ -643,7 +639,7 @@ export default function FloatingNavbar({ activePage, setActivePage, timerRunning
         user={user}
         userInitials={userInitials}
         onSignOut={() => { signOut(); setMobileMenuOpen(false) }}
-        badges={{ wa: wa?.unread || 0, agents: agentCount }}
+        badges={{ agents: agentCount }}
       />
     </>
   )

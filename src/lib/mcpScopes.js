@@ -3,7 +3,7 @@
 
 export const SCOPES = {
   complet: { label: 'Complet', hint: 'Tous les outils. Pour tes propres outils de travail (Claude Code, Codex).' },
-  assistant: { label: 'Assistant personnel', hint: 'Brief du jour, tâches, rendez-vous, Inbox et habitudes. Ni clients, ni WhatsApp, ni missions.' },
+  assistant: { label: 'Assistant personnel', hint: 'Brief du jour, tâches, rendez-vous, Inbox et habitudes. Ni clients, ni missions.' },
   executant: { label: 'Exécutant de missions', hint: 'Lecture des tâches et dossiers, cycle de mission (proposer, démarrer, livrer). Pour OpenClaw.' },
   lecture: { label: 'Lecture seule', hint: 'Tous les outils de lecture, aucune écriture.' },
 }

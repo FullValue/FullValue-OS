@@ -16,7 +16,6 @@ const GO_MAP = {
   a: 'ascension',
   e: 'studio',
   h: 'revue',
-  m: 'messages',
 }
 
 /**

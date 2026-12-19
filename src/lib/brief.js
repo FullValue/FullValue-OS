@@ -1,5 +1,5 @@
 // Brief du jour : ce que l'utilisateur doit savoir ce matin, en texte court. Logique pure, partagée
-// entre l'outil MCP « brief_du_jour », l'URL /api/brief et le message du matin (Telegram / WhatsApp).
+// entre l'outil MCP « brief_du_jour », l'URL /api/brief et le message du matin (notification push / Telegram).
 import { needsHuman } from './missions.js'
 
 const RANK = { high: 0, medium: 1, low: 2 }

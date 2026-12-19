@@ -1,6 +1,6 @@
 # Open space + serveur MCP
 
-Fondations de l'open space : pôles → clients → projets clients → tâches, demandes aux prestataires, et un serveur MCP pour que Claude et Codex agissent dessus.
+Le serveur MCP qui permet à Claude, Codex, Muse et aux autres agents d'agir sur le Cockpit. (Le schéma SQL « open space » de la migration 005 n'est plus utilisé que pour les jetons et le journal.)
 
 > Missions d'agents (OpenClaw, Uly), dossiers clients et garde-fous : voir `docs/AGENTS_MISSIONS.md`.
 
@@ -50,13 +50,8 @@ Ensuite, exporter `COCKPIT_MCP_TOKEN=ckpt_...` dans ton shell.
 
 ## Outils
 
-`tableau_de_bord`, `lister_poles`, `lister_clients`, `lister_projets_clients`, `creer_projet_client`, `modifier_projet_client`, `lister_taches`, `creer_tache`, `modifier_tache`, `lister_prestataires`, `envoyer_demande`, `lister_demandes`, `lire_demande`, `repondre_demande`, `journal_activite`.
+Tous les outils agissent sur le store de l'app (`user_state`, le même document que la synchro) : `server/mcp/cockpit.js`, `missions.js`, `modules.js`. Liste complète : `tools/list`, ou `docs/ECOSYSTEME_AGENTS.md`. Seul `journal_activite` lit une table SQL (`activity_log`).
+
+Les anciens outils SQL (projets clients, prestataires, demandes) ont été retirés le 19/12/2026 : l'app ne lisait pas ces tables. Les tables restent dans Supabase.
 
 Chaque écriture est tracée dans `activity_log` au nom de l'agent. Le serveur utilise la clé service role, donc **chaque requête filtre sur l'utilisateur du jeton** et vérifie que les ids reçus lui appartiennent.
-
-## Pas encore fait
-
-- L'app lit encore le `localStorage`. Tant que la synchro app ↔ Supabase n'existe pas, ce que font les agents n'apparaît pas dans l'interface.
-- La connexion Supabase n'est pas encore rétablie dans l'app : l'accès se fait toujours par code à 4 chiffres.
-- Invitation d'un prestataire (création de compte + email) et notification par email des demandes.
-- L'open space 3D lui-même.

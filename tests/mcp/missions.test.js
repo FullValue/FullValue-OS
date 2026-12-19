@@ -157,7 +157,7 @@ test('annotations MCP : un outil qui écrit n’est jamais annoncé en lecture s
     if (t.writes) assert.equal(annotationsOf(t.name).readOnlyHint, false, t.name)
     if (annotationsOf(t.name).readOnlyHint) assert.ok(/^(lister|lire|voir|tableau|brief|journal|taches|etsy)/.test(t.name), t.name)
   }
-  for (const n of ['creer_projet_client', 'modifier_projet_client', 'envoyer_demande', 'repondre_demande', 'repondre_whatsapp', 'etsy_noter_fiche']) {
+  for (const n of ['creer_client', 'modifier_client', 'supprimer', 'enregistrer_facture', 'etsy_noter_fiche']) {
     assert.equal(annotationsOf(n).readOnlyHint, false, n)
   }
   const list = await handleRpc({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, {})

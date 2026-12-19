@@ -34,7 +34,6 @@ import ForgotPasswordPage from '@/components/auth/ForgotPasswordPage'
 import CheckEmailPage from '@/components/auth/CheckEmailPage'
 import UpdatePasswordPage from '@/components/auth/UpdatePasswordPage'
 import { CloudSyncProvider } from '@/contexts/CloudSyncContext'
-import { WhatsAppProvider } from '@/contexts/WhatsAppContext'
 import Journee from '@/components/views/Journee'
 import Projets from '@/components/views/Projets'
 import ProjetPage from '@/components/views/ProjetPage'
@@ -52,7 +51,6 @@ import ImportPage from '@/components/views/ImportPage'
 import RevueHebdo from '@/components/views/RevueHebdo'
 import Donnees from '@/components/views/Donnees'
 import Integrations from '@/components/views/Integrations'
-import Messages from '@/components/views/Messages'
 import Habitudes from '@/components/views/Habitudes'
 import Objectifs from '@/components/views/Objectifs'
 import Pipeline from '@/components/views/Pipeline'
@@ -120,9 +118,7 @@ function AuthGate() {
     <StoreProvider>
       <CloudSyncProvider>
         <GmailProvider>
-          <WhatsAppProvider>
-            <AppInner />
-          </WhatsAppProvider>
+          <AppInner />
         </GmailProvider>
       </CloudSyncProvider>
     </StoreProvider>
@@ -389,7 +385,6 @@ function AppInner() {
       case 'revue':          return <RevueHebdo onNavigate={setActivePage} />
       case 'donnees':        return <Donnees onNavigate={setActivePage} />
       case 'integrations':   return <Integrations />
-      case 'messages':       return <Messages onNavigate={setActivePage} />
       case 'habitudes':      return <Habitudes />
       case 'objectifs':      return <Objectifs />
       case 'pipeline':       return <Pipeline onNavigate={setActivePage} />

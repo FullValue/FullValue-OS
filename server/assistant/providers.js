@@ -1,14 +1,16 @@
 // Fournisseurs d'IA de l'assistant, choisis côté serveur par variables d'environnement.
 // Les clés ne quittent jamais le serveur : le navigateur ne reçoit que l'identifiant, le nom et le modèle.
-//   GEMINI_API_KEY (+ GEMINI_MODEL)                       → Google Gemini (par défaut)
+//   VERTEX_API_KEY (+ VERTEX_MODEL)                       → Vertex AI, mode express (prioritaire)
+//   GEMINI_API_KEY (+ GEMINI_MODEL)                       → Google Gemini (AI Studio)
 //   ASSISTANT_COMPAT_URL + ASSISTANT_COMPAT_KEY + ASSISTANT_COMPAT_MODEL (+ ASSISTANT_COMPAT_LABEL)
 //                                                         → toute API compatible OpenAI (OpenRouter, Groq, Mistral, OpenCode Go…)
-//   ASSISTANT_PROVIDER = gemini | compat                  → fournisseur par défaut quand les deux sont configurés
-import { geminiProvider, DEFAULT_MODEL } from './gemini.js'
+//   ASSISTANT_PROVIDER = vertex | gemini | compat        → fournisseur par défaut quand plusieurs sont configurés
+import { geminiProvider, DEFAULT_MODEL, DEFAULT_VERTEX_MODEL } from './gemini.js'
 import { compatProvider } from './compat.js'
 
 export function configuredProviders(env = process.env) {
   const out = []
+  if (env.VERTEX_API_KEY) out.push(geminiProvider({ api: 'vertex', key: env.VERTEX_API_KEY, model: env.VERTEX_MODEL || DEFAULT_VERTEX_MODEL }))
   if (env.GEMINI_API_KEY) out.push(geminiProvider({ key: env.GEMINI_API_KEY, model: env.GEMINI_MODEL || DEFAULT_MODEL }))
   if (env.ASSISTANT_COMPAT_URL && env.ASSISTANT_COMPAT_KEY && env.ASSISTANT_COMPAT_MODEL) {
     try {

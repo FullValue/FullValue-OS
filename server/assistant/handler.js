@@ -208,7 +208,7 @@ export default async function assistantHandler(req, res) {
     // { info: true } : fournisseurs configurés (sans les clés), pour le sélecteur du panneau.
     if (body.info) return res.status(200).json({ providers: configuredProviders().map(publicInfo) })
     const provider = pickProvider(body.provider)
-    if (!provider) return res.status(503).json({ error: "L'assistant n'est pas encore configuré : ajoute GEMINI_API_KEY dans les variables d'environnement Vercel.", code: 'no_key' })
+    if (!provider) return res.status(503).json({ error: "L'assistant n'est pas encore configuré : ajoute VERTEX_API_KEY (ou GEMINI_API_KEY) dans les variables d'environnement Vercel, puis redéploie.", code: 'no_key' })
     const out = await converse(ctx, body, provider)
     return res.status(out.status).json(out.json)
   } catch (err) {

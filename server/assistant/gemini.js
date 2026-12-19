@@ -1,8 +1,16 @@
 // Appel REST à l'API Gemini (generateContent) avec function calling. Pas de SDK : un fetch suffit
 // et évite une dépendance de plus dans la fonction Vercel. Format vérifié sur la doc officielle
 // (aistudio.google.com/docs/function-calling et /docs/thought-signatures, décembre 2026).
-const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models'
+// Même format de requête pour l'API Gemini (AI Studio) et pour Vertex AI en mode express (clé API,
+// point d'accès global sans projet : docs.cloud.google.com/vertex-ai/generative-ai/docs/start/express-mode/overview).
+const ENDPOINTS = {
+  gemini: 'https://generativelanguage.googleapis.com/v1beta/models',
+  vertex: 'https://aiplatform.googleapis.com/v1/publishers/google/models',
+}
 export const DEFAULT_MODEL = 'gemini-3.8-flash'
+// Le mode express de Vertex n'accepte qu'une liste de modèles ; gemini-2.5-flash en fait partie.
+export const DEFAULT_VERTEX_MODEL = 'gemini-2.5-flash'
+const VARS = { gemini: ['Gemini', 'GEMINI_API_KEY', 'GEMINI_MODEL'], vertex: ['Vertex AI', 'VERTEX_API_KEY', 'VERTEX_MODEL'] }
 
 // Gemini accepte un sous-ensemble d'OpenAPI pour « parameters » : on garde les clés connues,
 // le reste (pattern, maxItems, maxLength…) passe dans la description ou disparaît.
@@ -35,19 +43,20 @@ export class GeminiError extends Error {
   }
 }
 
-function frenchError(status, detail) {
-  if (status === 400 && /api key/i.test(detail)) return 'Clé Gemini refusée : vérifie GEMINI_API_KEY dans Vercel.'
-  if (status === 401 || status === 403) return 'Clé Gemini refusée ou sans accès à ce modèle : vérifie GEMINI_API_KEY et le projet Google.'
-  if (status === 404) return 'Modèle Gemini introuvable : vérifie GEMINI_MODEL.'
-  if (status === 429) return 'Quota Gemini atteint pour le moment : réessaie dans une minute.'
-  if (status >= 500) return 'Gemini ne répond pas pour le moment : réessaie dans un instant.'
-  return `Gemini a refusé la requête (${status}) : ${String(detail).slice(0, 200)}`
+function frenchError(api, status, detail) {
+  const [name, keyVar, modelVar] = VARS[api]
+  if (status === 400 && /api key/i.test(detail)) return `Clé ${name} refusée : vérifie ${keyVar} dans Vercel.`
+  if (status === 401 || status === 403) return `Clé ${name} refusée ou sans accès à ce modèle : vérifie ${keyVar} et le projet Google Cloud.`
+  if (status === 404) return `Modèle introuvable chez ${name} : vérifie ${modelVar}.`
+  if (status === 429) return `Quota ${name} atteint pour le moment : réessaie dans une minute.`
+  if (status >= 500) return `${name} ne répond pas pour le moment : réessaie dans un instant.`
+  return `${name} a refusé la requête (${status}) : ${String(detail).slice(0, 200)}`
 }
 
 // Un appel generateContent. `contents` est renvoyé tel quel à chaque tour : les parts du modèle
 // (et leur thoughtSignature) doivent repartir inchangées, sinon Gemini 3+ répond 4xx.
-export async function generate({ apiKey, model = DEFAULT_MODEL, system, contents, tools, signal }) {
-  const res = await fetch(`${ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
+export async function generate({ api = 'gemini', apiKey, model = DEFAULT_MODEL, system, contents, tools, signal }) {
+  const res = await fetch(`${ENDPOINTS[api]}/${encodeURIComponent(model)}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
@@ -61,24 +70,24 @@ export async function generate({ apiKey, model = DEFAULT_MODEL, system, contents
   const text = await res.text()
   let data = null
   try { data = JSON.parse(text) } catch { /* réponse non JSON */ }
-  if (!res.ok) throw new GeminiError(frenchError(res.status, data?.error?.message || text), res.status)
+  if (!res.ok) throw new GeminiError(frenchError(api, res.status, data?.error?.message || text), res.status)
   const candidate = data?.candidates?.[0]
   if (!candidate?.content) {
     const reason = data?.promptFeedback?.blockReason || candidate?.finishReason || 'réponse vide'
-    throw new GeminiError(`Gemini n'a pas répondu (${reason}).`, 502)
+    throw new GeminiError(`${VARS[api][0]} n'a pas répondu (${reason}).`, 502)
   }
   return { content: candidate.content, finishReason: candidate.finishReason, usage: data.usageMetadata || null }
 }
 
 // Interface commune des fournisseurs (voir providers.js) : start → step (texte + appels d'outils) → addResults.
-export function geminiProvider({ key, model = DEFAULT_MODEL }) {
+export function geminiProvider({ key, model = DEFAULT_MODEL, api = 'gemini' }) {
   return {
-    id: 'gemini', label: 'Google Gemini', model,
+    id: api, label: api === 'vertex' ? 'Vertex AI' : 'Google Gemini', model,
     start({ system, history, message }) {
       return { system, contents: [...history.map(h => ({ role: h.role, parts: [{ text: h.text }] })), { role: 'user', parts: [{ text: message }] }] }
     },
     async step(convo, tools) {
-      const { content } = await generate({ apiKey: key, model, system: convo.system, contents: convo.contents, tools })
+      const { content } = await generate({ api, apiKey: key, model, system: convo.system, contents: convo.contents, tools })
       // Le contenu du modèle repart tel quel au tour suivant (thoughtSignature comprise).
       convo.contents.push(content)
       const parts = content.parts || []

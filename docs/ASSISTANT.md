@@ -1,6 +1,6 @@
 # Assistant IA du Cockpit
 
-Un assistant personnel accessible partout dans le Cockpit. Il lit tes données, te répond avec des cartes structurées et **prépare** des actions. Il n'écrit rien, ne lance aucune mission et n'envoie rien sans ton clic.
+Un assistant personnel accessible partout dans le Cockpit, branché sur Vertex AI (ou Gemini, ou une API compatible OpenAI). Il lit tes données, te répond avec des cartes structurées et **prépare** des actions. Il n'écrit rien, ne lance aucune mission et n'envoie rien sans ton clic.
 
 ## Ce que tu vois
 
@@ -58,19 +58,31 @@ On peut en changer sans toucher au code avec `GEMINI_MODEL` (par exemple `gemini
 
 Format utilisé : REST `POST https://generativelanguage.googleapis.com/v1beta/models/{modèle}:generateContent`, avec l'en-tête `x-goog-api-key`. La requête contient `systemInstruction`, `tools: [{ functionDeclarations }]` et `toolConfig.functionCallingConfig.mode = AUTO`. La réponse du modèle est renvoyée **inchangée** au tour suivant (parts et `thoughtSignature` comprises), sinon Gemini 3+ répond en 4xx. Les `functionResponse` repartent ensemble dans un message `role: "user"`, avec le même `id`. Google présente désormais l'API « Interactions » comme l'API par défaut et `generateContent` comme « legacy ». `generateContent` reste supporté et bien documenté pour le function calling sans état. On pourra migrer plus tard sans toucher au panneau : seul `server/assistant/gemini.js` changerait.
 
+## Vertex AI (fournisseur utilisé)
+
+Vertex AI est le fournisseur prioritaire : s'il est configuré, c'est lui qui répond. Il utilise le **mode express**, avec une clé API liée à un compte de service, sur le point d'accès global sans projet. Ces informations viennent de docs.cloud.google.com/vertex-ai/generative-ai/docs/start/express-mode/overview, page lue le 19/12/2026.
+
+- Adresse : `POST https://aiplatform.googleapis.com/v1/publishers/google/models/{modèle}:generateContent`, avec la clé dans l'en-tête `x-goog-api-key`. Le corps de requête et le function calling sont les mêmes que pour Gemini (`server/assistant/gemini.js`, `api: 'vertex'`).
+- Variables : `VERTEX_API_KEY` (obligatoire) et `VERTEX_MODEL` (facultative).
+- Modèle par défaut : **`gemini-2.5-flash`**. Le mode express n'accepte que les modèles de sa liste (`gemini-2.5-flash`, `gemini-2.5-flash-lite`, `gemini-2.5-pro`, `gemini-3-flash-preview`, `gemini-3.1-pro-preview`…). `gemini-2.5-flash` en fait partie, n'est pas marqué en préversion et sait appeler des outils. Si ton projet est facturé et que tu veux un modèle plus récent, essaie par exemple `VERTEX_MODEL=gemini-3-flash-preview`.
+- Le mode express est « en préversion » chez Google. Sans facturation activée, il s'arrête au bout de 90 jours. Avec un compte facturé, les clés continuent de fonctionner. La doc ne dit pas si le crédit d'essai de 300 $ s'applique au mode express : vérifie-le dans la console de facturation.
+- Si la clé est refusée, le panneau affiche « Clé Vertex AI refusée… ». Vérifie alors que l'API Vertex AI est activée dans le projet et que la clé y a accès.
+
 ## Autres fournisseurs (clés ou abonnements)
 
 `server/assistant/providers.js` choisit le fournisseur **côté serveur**, par variables d'environnement. Le navigateur ne reçoit que l'identifiant, le nom et le modèle, jamais une clé. Si plusieurs fournisseurs sont configurés, un sélecteur apparaît dans l'en-tête du panneau. Le choix est gardé dans `localStorage` (`cockpit:assistant-provider`).
 
 | Variable | Rôle |
 |---|---|
+| `VERTEX_API_KEY` | Clé Vertex AI, mode express (fournisseur `vertex`, prioritaire). |
+| `VERTEX_MODEL` | Facultatif, `gemini-2.5-flash` par défaut. |
 | `GEMINI_API_KEY` | Clé Google AI Studio (fournisseur `gemini`). |
 | `GEMINI_MODEL` | Facultatif, `gemini-3.8-flash` par défaut. |
 | `ASSISTANT_COMPAT_URL` | Adresse de base d'une API **compatible OpenAI** ; le serveur appelle `{URL}/chat/completions` avec `tools`. |
 | `ASSISTANT_COMPAT_KEY` | Clé de cette API (en-tête `Authorization: Bearer`). |
 | `ASSISTANT_COMPAT_MODEL` | Identifiant du modèle chez ce fournisseur. |
 | `ASSISTANT_COMPAT_LABEL` | Nom affiché (ex. « OpenCode Go », « OpenRouter »). |
-| `ASSISTANT_PROVIDER` | `gemini` ou `compat` : fournisseur par défaut quand les deux sont configurés. |
+| `ASSISTANT_PROVIDER` | `vertex`, `gemini` ou `compat` : fournisseur par défaut quand plusieurs sont configurés. |
 
 Le connecteur compatible OpenAI couvre OpenRouter, Groq, Mistral, OpenAI, et en principe OpenCode Go. Le modèle choisi doit savoir appeler des outils.
 
@@ -96,11 +108,13 @@ Pourquoi : le mode local promet que les données restent dans ce navigateur. Env
 - `vercel dev` (avec `.env.local`) : vraie API, vrai Gemini, avec un compte Supabase connecté.
 - Sans clé : l'API répond `503 { code: 'no_key' }`. Le panneau l'affiche (« Clé API à configurer ») et reste utilisable en aperçu.
 
-## Où mettre la clé Gemini (à faire par toi)
+## Où mettre la clé (à faire par toi)
 
-1. Crée la clé dans Google AI Studio (aistudio.google.com, « Get API key »), dans le projet Google qui porte ton crédit.
-2. Vercel → projet du Cockpit → **Settings → Environment Variables** → ajoute `GEMINI_API_KEY` (Production, et Preview si tu veux), puis redéploie.
-3. Pour tester avec `vercel dev` : ajoute `GEMINI_API_KEY=…` dans `.env.local` (fichier ignoré par git).
+1. Vercel → projet du Cockpit → **Settings → Environment Variables** → ajoute `VERTEX_API_KEY` avec ta clé Vertex AI (Production, et Preview si tu veux).
+2. **Deployments** → menu « … » du dernier déploiement → **Redeploy** (les variables ne s'appliquent qu'aux nouveaux déploiements).
+3. Pour tester avec `vercel dev` : ajoute `VERTEX_API_KEY=…` dans `.env.local` (fichier ignoré par git).
+
+(Ou `GEMINI_API_KEY` pour une clé Google AI Studio.)
 
 Ne la mets jamais dans une variable `VITE_…` : elle serait copiée dans le JavaScript envoyé au navigateur.
 

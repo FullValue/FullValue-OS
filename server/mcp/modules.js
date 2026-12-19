@@ -331,13 +331,13 @@ function saveTool(m) {
 
 // ── Suppression : copie gardée dans la corbeille (agentTrash), trace pour la synchro (_deleted) ──
 const DELETABLE = {
-  tache: ['tasks', 'Tâche'], rendez_vous: ['appointments', 'Rendez-vous'], inbox: ['inbox', 'Élément de l’Inbox'], client: ['clients', 'Client'],
+  tache: ['tasks', 'Tâche'], rendez_vous: ['appointments', 'Rendez-vous'], inbox: ['inbox', 'Élément de l’Inbox'], client: ['clients', 'Client'], echange: ['clientInteractions', 'Échange client'],
   crea: ['creatives', 'Créa'], asset: ['creativeAssets', 'Asset'], montage: ['montages', 'Montage'], bilan: ['dailyReviews', 'Bilan'],
   ...Object.fromEntries(MODULES.map(m => [m.un, [m.collection, m.label]])),
 }
 // Mêmes suppressions en cascade que l'app (DELETE_CLIENT, DELETE_PROJECT).
 const CASCADE = {
-  clients: [['clientNotes', 'clientId'], ['clientDocuments', 'clientId'], ['clientInvoices', 'clientId'], ['appointments', 'clientId']],
+  clients: [['clientNotes', 'clientId'], ['clientDocuments', 'clientId'], ['clientInvoices', 'clientId'], ['appointments', 'clientId'], ['clientInteractions', 'clientId']],
   projects: [['tasks', 'projectId'], ['sessions', 'projectId']],
 }
 const TRASH_MAX = 100

@@ -172,7 +172,7 @@ export const COCKPIT_TOOLS = [
   },
   {
     name: 'brief_du_jour',
-    description: "Point du matin prêt à envoyer à Marwann (champ « texte ») : rendez-vous, tâches du jour, retards, décisions d'agents en attente.",
+    description: "Point du matin prêt à envoyer à Marwann (champ « texte ») : rendez-vous, tâches du jour, retards, clients à relancer, décisions d'agents en attente.",
     inputSchema: { type: 'object', properties: {} },
     async run(_args, ctx) {
       const b = buildBrief((await readState(ctx)).state)
@@ -180,6 +180,7 @@ export const COCKPIT_TOOLS = [
         date: b.date, texte: b.text, taches_ouvertes: b.openCount, decisions_agents: b.decisions,
         aujourd_hui: b.today.map(taskView), en_retard: b.overdue.map(taskView),
         rendez_vous: b.appointments.map(a => pick(a, ['id', 'title', 'date', 'time', 'location'])),
+        relances_clients: b.followUps.map(f => ({ clientId: f.client.id, client: f.client.name, raison: f.kind, texte: f.text, date: f.date })),
       }
     },
   },

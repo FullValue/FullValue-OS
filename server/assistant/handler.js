@@ -24,7 +24,7 @@ const MAX_HISTORY = 12        // derniers échanges gardés (texte seul)
 const MAX_RESULT = 12000      // caractères d'un résultat d'outil renvoyé au modèle
 
 // Outils de lecture proposés au modèle (repris tels quels du serveur MCP, qui filtre déjà sur ctx.userId).
-const READ_TOOLS = ['tableau_de_bord', 'brief_du_jour', 'lister_projets', 'lister_taches', 'lister_rendez_vous', 'lister_clients',
+const READ_TOOLS = ['tableau_de_bord', 'brief_du_jour', 'lister_projets', 'lister_taches', 'lister_rendez_vous', 'lister_clients', 'trouver_client', 'lister_echanges',
   'lister_missions', 'taches_delegables', 'lister_inbox', 'lister_habitudes', 'lister_objectifs', 'lister_affaires', 'lister_factures', 'voir_chiffre_affaires']
 const toolsById = new Map(TOOLS.map(t => [t.name, t]))
 

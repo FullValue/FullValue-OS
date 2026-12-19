@@ -59,6 +59,8 @@ const INITIAL_STATE = {
   clientNotes: [],
   clientDocuments: [],
   clientInvoices: [],
+  // Fil d'échanges client (messages, appels, mails, décisions), alimenté à la main ou par Muse via MCP
+  clientInteractions: [],
   appointments: [],
   dailyReviews: [],
   // Jeu : seules les quêtes réclamées sont stockées, le reste se recalcule (src/lib/game.js)
@@ -193,6 +195,7 @@ function reducer(state, action) {
         clientDocuments: state.clientDocuments.filter(d => d.clientId !== action.payload),
         clientInvoices: state.clientInvoices.filter(i => i.clientId !== action.payload),
         appointments: state.appointments.filter(a => a.clientId !== action.payload),
+        clientInteractions: (state.clientInteractions || []).filter(i => i.clientId !== action.payload),
       }
     case 'ARCHIVE_CLIENT':
       return { ...state, clients: state.clients.map(c => c.id === action.payload ? { ...c, status: 'archived' } : c) }
@@ -345,6 +348,7 @@ function loadState() {
           clientNotes: parsed.clientNotes || [],
           clientDocuments: parsed.clientDocuments || [],
           clientInvoices: parsed.clientInvoices || [],
+          clientInteractions: parsed.clientInteractions || [],
           appointments: parsed.appointments || [],
           tagStyles: parsed.tagStyles || {},
           dailyReviews: parsed.dailyReviews || [],

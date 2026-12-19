@@ -1,11 +1,13 @@
 // Bandeau « À traiter » : les tâches urgentes et les mails importants en pastilles rondes,
 // chacune ouvre une fiche avec les actions utiles (terminer, lancer le focus, transformer un mail en tâche).
-import { Plus, Play, Check, ExternalLink, ListPlus, Mail, Bot } from 'lucide-react'
+import { Plus, Play, Check, ExternalLink, ListPlus, Mail, Bot, CalendarClock } from 'lucide-react'
 import { useStore } from '@/store/useStore'
 import { useGmail } from '@/contexts/GmailContext'
 import { needsHuman, MISSION_STATUS } from '@/lib/missions'
 import { topTasks, URGENCY_LABEL, URGENCY_COLOR, initials, timeAgo } from '@/lib/priorities'
 import { toast } from '@/lib/toast'
+import { clientFollowUps } from '@/lib/crm'
+import { localDateStr } from '@/lib/backup'
 import { Popover, PopoverTrigger, PopoverContent, PopoverClose } from '@/components/ui/popover'
 import { Button } from '@/components/ui/button'
 
@@ -89,6 +91,29 @@ function MailBubble({ mail }) {
   )
 }
 
+function ClientBubble({ followUp, onOpen }) {
+  const { client, kind, overdue, text, date } = followUp
+  const color = kind === 'relance' ? 'var(--orange-deep)' : 'var(--yellow-deep)'
+  return (
+    <Popover>
+      <Bubble ring={color} badge={overdue ? '!' : <CalendarClock size={10} />} badgeColor={overdue ? 'var(--red-deep)' : color} label={`${client.name} — ${text}`}>
+        <span className="text-sm font-bold" style={{ color: client.accentColor || 'var(--accent)' }}>{initials(client.shortName || client.name)}</span>
+      </Bubble>
+      <PopoverContent className="w-72 space-y-3 bg-[var(--bg-card)]">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color }}>{kind === 'relance' ? (overdue ? 'Relance en retard' : 'Relance du jour') : 'Client sans nouvelles'}</p>
+          <p className="text-sm font-semibold text-[var(--text-primary)]">{client.name}</p>
+          <p className="text-xs text-[var(--text-secondary)]">{text}</p>
+          {kind === 'relance' && <p className="text-[11px] text-[var(--text-tertiary)]">prévue le {new Date(date + 'T12:00:00').toLocaleDateString('fr-FR')}</p>}
+        </div>
+        <PopoverClose asChild>
+          <Button size="sm" className="w-full" onClick={onOpen}>Ouvrir la fiche</Button>
+        </PopoverClose>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
 function AgentBubble({ missions, onOpen }) {
   const first = missions[0]
   return (
@@ -123,17 +148,24 @@ export default function PriorityStrip({ onStartTask, onOpenPalette, onNavigate }
   const mails = gmail.status === 'connected' ? gmail.messages.slice(0, 6) : []
   const projectsById = Object.fromEntries(state.projects.map(p => [p.id, p]))
   const decisions = needsHuman(state.agentMissions)
-  const total = tasks.length + mails.length + decisions.length
+  const followUps = clientFollowUps(state.clients, state.clientInteractions, localDateStr()).slice(0, 5)
+  const total = tasks.length + mails.length + decisions.length + followUps.length
+  const openClient = id => {
+    sessionStorage.setItem('cockpit:open-client', id)
+    window.dispatchEvent(new CustomEvent('cockpit:open-client', { detail: id }))
+    onNavigate('ulycom_clients')
+  }
 
   return (
     <section className="mb-5 flex items-center gap-4 overflow-hidden rounded-[26px] bg-[var(--bg-sidebar)] px-4 py-3">
       <div className="hidden shrink-0 sm:block">
         <p className="text-sm font-semibold text-[var(--text-primary)]">À traiter</p>
-        <p className="text-[11px] text-[var(--text-tertiary)]">{total ? `${tasks.length} tâche${tasks.length > 1 ? 's' : ''} · ${mails.length} mail${mails.length > 1 ? 's' : ''}` : 'Rien d’urgent'}</p>
+        <p className="text-[11px] text-[var(--text-tertiary)]">{total ? `${tasks.length} tâche${tasks.length > 1 ? 's' : ''} · ${mails.length} mail${mails.length > 1 ? 's' : ''}${followUps.length ? ` · ${followUps.length} relance${followUps.length > 1 ? 's' : ''}` : ''}` : 'Rien d’urgent'}</p>
       </div>
       <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-3 overflow-x-auto overflow-y-hidden px-1 py-2 [mask-image:linear-gradient(to_right,#000_calc(100%-28px),transparent)]">
         {decisions.length > 0 && <AgentBubble missions={decisions} onOpen={() => onNavigate('agents')} />}
-        {decisions.length > 0 && tasks.length > 0 && <span className="h-8 w-px shrink-0 bg-[var(--border-medium)]" />}
+        {followUps.map(f => <ClientBubble key={f.client.id} followUp={f} onOpen={() => openClient(f.client.id)} />)}
+        {(decisions.length > 0 || followUps.length > 0) && tasks.length > 0 && <span className="h-8 w-px shrink-0 bg-[var(--border-medium)]" />}
         {tasks.map(({ task, level }) => (
           <TaskBubble key={task.id} task={task} level={level} project={projectsById[task.projectId]} onStartTask={onStartTask} />
         ))}

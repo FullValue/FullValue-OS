@@ -107,6 +107,6 @@ export async function sendBrief(ctx, state, { now = new Date(), ...opts } = {}) 
   if (st.dailyBrief === false) return { skipped: 'brief du matin désactivé' }
   if (!st.telegramChatId && !st.pushSubscriptions?.length) return { skipped: 'aucun canal relié dans Intégrations' }
   const b = buildBrief(state, now)
-  if (!b.today.length && !b.overdue.length && !b.appointments.length) return { skipped: 'rien à signaler' }
+  if (!b.today.length && !b.overdue.length && !b.appointments.length && !b.followUps?.length) return { skipped: 'rien à signaler' }
   return { status: await deliverToOwner({ db: ctx.db, userId: ctx.userId, telegramChatId: st.telegramChatId || null, pushSubscriptions: st.pushSubscriptions || [], pushTitle: 'Brief du jour', text: b.text, ignoreQuiet: true, now, ...opts }) }
 }

@@ -4,9 +4,11 @@ import { useState, useRef, useEffect } from 'react'
 import {
   Plus, Settings, LayoutDashboard, Kanban, FileText, Paperclip,
   Timer, Receipt, Trash2, Archive, Check, X, ExternalLink,
-  CheckSquare, Clock, StickyNote, Calendar, Upload, Zap, Play, CalendarDays, ChevronRight,
+  CheckSquare, Clock, StickyNote, Calendar, Upload, Zap, Play, CalendarDays, ChevronRight, MessagesSquare,
 } from 'lucide-react'
 import ClientLinks from '@/components/clients/ClientLinks'
+import { FilTab, ContactsEditor, NextActionCard } from '@/components/clients/ClientCrm'
+import { cleanContacts } from '@/lib/crm'
 import { useStore } from '@/store/useStore'
 import ViewContainer from '@/views/ViewContainer'
 import Drawer from '@/components/ui/Drawer'
@@ -47,6 +49,7 @@ const ACTIVITY_TYPES = ['E-commerce', 'Service B2B', 'Santé', 'Restauration', '
 
 const CLIENT_TABS = [
   { id: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
+  { id: 'fil', label: 'Fil', Icon: MessagesSquare },
   { id: 'kanban', label: 'Kanban', Icon: Kanban },
   { id: 'notes', label: 'Notes', Icon: FileText },
   { id: 'hub', label: 'Hub Docs', Icon: Paperclip },
@@ -419,6 +422,7 @@ function DashboardTab({ client, tasks, sessions, clientNotes, clientDocuments, c
         </div>
 
         <ClientLinks client={client} />
+        <div className="mb-4"><NextActionCard key={`${client.id}:${client.nextAction}:${client.nextActionDate}`} client={client} accent={accent} /></div>
 
         {/* Actions */}
         <div className="flex gap-2 relative">
@@ -942,11 +946,12 @@ function ClientForm({ initial = {}, onSubmit, onClose }) {
   const [status, setStatus] = useState(initial.status || 'prospect')
   const [startDate, setStartDate] = useState(initial.startDate || '')
   const [accentColor, setAccentColor] = useState(initial.accentColor || ACCENT_COLORS[0])
+  const [contacts, setContacts] = useState(initial.contacts || [])
 
   function handleSubmit(e) {
     e.preventDefault()
     if (!name.trim()) return
-    onSubmit({ name: name.trim(), shortName: shortName.trim(), city: city.trim(), activityType, status, startDate: startDate || localDateStr(), accentColor })
+    onSubmit({ name: name.trim(), shortName: shortName.trim(), city: city.trim(), activityType, status, startDate: startDate || localDateStr(), accentColor, contacts: cleanContacts(contacts) })
   }
 
   return (
@@ -979,6 +984,10 @@ function ClientForm({ initial = {}, onSubmit, onClose }) {
             {Object.entries(STATUS_LABELS).filter(([k]) => k !== 'archived').map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </NativeSelect>
         </div>
+      </div>
+      <div>
+        <Label className="mb-2">Interlocuteurs</Label>
+        <ContactsEditor value={contacts} onChange={setContacts} />
       </div>
       <div>
         <Label>Date de démarrage</Label>
@@ -1020,6 +1029,8 @@ function ClientSettingsDrawer({ client, onClose }) {
       clientNotes: state.clientNotes.filter(n => n.clientId === client.id),
       clientDocuments: state.clientDocuments.filter(d => d.clientId === client.id),
       clientInvoices: state.clientInvoices.filter(i => i.clientId === client.id),
+      appointments: state.appointments.filter(a => a.clientId === client.id),
+      clientInteractions: (state.clientInteractions || []).filter(i => i.clientId === client.id),
     }
     dispatch({ type: 'DELETE_CLIENT', payload: client.id })
     onClose()
@@ -1152,6 +1163,7 @@ function ClientDashboard({ client, onStartTask }) {
             />
           </div>
         )}
+        {activeTab === 'fil' && <FilTab client={client} accent={accent} />}
         {activeTab === 'notes' && <NotesTab client={client} accent={accent} />}
         {activeTab === 'hub' && <HubTab client={client} accent={accent} />}
         {activeTab === 'sessions' && <SessionsTab client={client} accent={accent} />}
@@ -1197,7 +1209,17 @@ function ClientDashboard({ client, onStartTask }) {
 
 export default function ClientSpace({ onStartTask }) {
   const { state, dispatch } = useStore()
-  const [selectedClientId, setSelectedClientId] = useState(null)
+  // Ouverture d'une fiche précise depuis le bandeau « À traiter » (relance client)
+  const [selectedClientId, setSelectedClientId] = useState(() => {
+    const id = sessionStorage.getItem('cockpit:open-client')
+    sessionStorage.removeItem('cockpit:open-client')
+    return id
+  })
+  useEffect(() => {
+    const open = e => setSelectedClientId(e.detail)
+    window.addEventListener('cockpit:open-client', open)
+    return () => window.removeEventListener('cockpit:open-client', open)
+  }, [])
   const [addDrawer, setAddDrawer] = useState(false)
   const [showArchived, setShowArchived] = useState(false)
 

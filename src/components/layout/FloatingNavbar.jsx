@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import {
   Home, Inbox, Calendar, CalendarClock, CheckSquare, Timer,
@@ -242,7 +242,7 @@ function MobileMenuDrawer({ isOpen, onClose, activePage, setActivePage, projects
   )
 }
 
-// ─── Sidebar V11 : panneau bordeaux qui se plie en rail d'icônes ──────────────
+// ─── Sidebar V11 : panneau bleu qui se plie en rail d'icônes ──────────────
 
 const TAB_SPRING = { type: 'spring', stiffness: 420, damping: 38, mass: 0.9 }
 
@@ -509,6 +509,12 @@ export default function FloatingNavbar({ activePage, setActivePage, timerRunning
   const wa = useWhatsApp()
 
   const isCollapsed = compact ? !peek : collapsed
+  useEffect(() => {
+    if (!peek) return
+    const onKey = e => { if (e.key === 'Escape') setPeek(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [peek])
   function toggle() {
     if (compact) setPeek(v => !v)
     else onToggleCollapse?.()
@@ -580,7 +586,7 @@ export default function FloatingNavbar({ activePage, setActivePage, timerRunning
   return (
     <>
       {compact && peek && (
-        <div className="fixed inset-0 z-40 hidden sm:block" style={{ background: 'rgba(20,4,10,0.25)' }} onClick={() => setPeek(false)} aria-hidden />
+        <div className="fixed inset-0 z-40 hidden sm:block" style={{ background: 'rgba(3,8,24,0.3)' }} onClick={() => setPeek(false)} aria-hidden />
       )}
       <SidebarV11
         activePage={activePage}

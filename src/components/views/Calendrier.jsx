@@ -729,6 +729,7 @@ export default function Calendrier() {
           <Button variant="ghost" size="sm" onClick={goToday}>
             <span className="hidden sm:inline">Aujourd'hui</span><span className="sm:hidden">Aujd</span>
           </Button>
+          <div className="flex items-center">
           <Button variant="ghost" size="icon-sm" onClick={prevPeriod}><ChevronLeft size={16} /></Button>
           <span className="font-mono text-sm tabular min-w-[140px] text-center" style={{ color: 'var(--text-secondary)' }}>
             {view === 'month'
@@ -736,6 +737,7 @@ export default function Calendrier() {
               : `${weekDays[0].getDate()} ${MONTHS_FR[weekDays[0].getMonth()]} — ${weekDays[6].getDate()} ${MONTHS_FR[weekDays[6].getMonth()]}`}
           </span>
           <Button variant="ghost" size="icon-sm" onClick={nextPeriod}><ChevronRight size={16} /></Button>
+          </div>
         </div>
       </div>
 

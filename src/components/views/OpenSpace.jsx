@@ -150,9 +150,9 @@ export default function OpenSpace({ onNavigate, timer, onStartTask }) {
       </div>
 
       {/* En-tête flottant */}
-      <div className={`absolute left-4 top-4 z-20 max-w-[min(640px,calc(100%-2rem))] rounded-[22px] px-5 py-3 md:max-w-[min(640px,calc(100%-31rem))] ${GLASS}`}>
-        <div className="flex items-baseline gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">Open space</h1>
+      <div className={`absolute left-4 top-[4.25rem] z-20 max-w-[min(640px,calc(100%-2rem))] sm:top-4 rounded-[22px] px-5 py-3 md:max-w-[min(640px,calc(100%-31rem))] ${GLASS}`}>
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <h1 className="whitespace-nowrap text-2xl font-semibold tracking-tight text-[var(--text-primary)]">Open space</h1>
           <span className="text-xs text-[var(--text-tertiary)]">Niv. {game.level} · 🔥 {game.streak.current} j · {openTasks} tâches ouvertes</span>
         </div>
         <div className="mt-2 flex flex-wrap gap-1.5">

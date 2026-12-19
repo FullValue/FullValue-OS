@@ -157,7 +157,7 @@ export default function PriorityStrip({ onStartTask, onOpenPalette, onNavigate }
         <p className="text-sm font-semibold text-[var(--text-primary)]">À traiter</p>
         <p className="text-[11px] text-[var(--text-tertiary)]">{total ? [`${tasks.length} tâche${tasks.length > 1 ? 's' : ''}`, `${mails.length} mail${mails.length > 1 ? 's' : ''}`, chats.length ? `${chats.length} WhatsApp` : null].filter(Boolean).join(' · ') : 'Rien d’urgent'}</p>
       </div>
-      <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-3 overflow-x-auto overflow-y-hidden px-1 py-2">
+      <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-3 overflow-x-auto overflow-y-hidden px-1 py-2 [mask-image:linear-gradient(to_right,#000_calc(100%-28px),transparent)]">
         {decisions.length > 0 && <AgentBubble missions={decisions} onOpen={() => onNavigate('agents')} />}
         {decisions.length > 0 && tasks.length > 0 && <span className="h-8 w-px shrink-0 bg-[var(--border-medium)]" />}
         {tasks.map(({ task, level }) => (

@@ -62,6 +62,7 @@ import StudioCreatif from '@/components/views/StudioCreatif'
 import EtsySourcing from '@/components/views/EtsySourcing'
 import Agents from '@/components/views/Agents'
 import AgentNotifications from '@/components/AgentNotifications'
+import AssistantDock from '@/components/assistant/AssistantDock'
 
 // three.js est lourd : la page 3D vit dans son propre chunk.
 const OpenSpace = lazy(() => import('@/components/views/OpenSpace'))
@@ -496,6 +497,7 @@ function AppInner() {
       <CheckinOverlay />
       <AppointmentReminders onNavigate={setActivePage} />
       <AgentNotifications onNavigate={setActivePage} />
+      <AssistantDock activePage={activePage} onNavigate={setActivePage} />
       <WeeklyWrapped />
       <WinterArcLayer />
 

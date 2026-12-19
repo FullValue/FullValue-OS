@@ -4,8 +4,11 @@ import { resolveContext, serviceClient } from '../server/mcp/auth.js'
 import { readState } from '../server/mcp/state.js'
 import { buildBrief } from '../src/lib/brief.js'
 import { toolAllowed } from '../src/lib/mcpScopes.js'
+import assistantHandler from '../server/assistant/handler.js'
 
 export default async function handler(req, res) {
+  // POST /api/assistant (réécrit ici par vercel.json) : assistant IA du panneau, authentifié par la session Supabase.
+  if (req.query?.assistant !== undefined) return assistantHandler(req, res)
   // GET /api/brief?key=<jeton> (réécrit ici par vercel.json) : brief du jour en texte brut, pour les agents
   // personnels qui ne parlent pas MCP mais savent ouvrir une URL. Lecture seule. Pas de fichier api/ à part :
   // le nombre de fonctions Vercel est limité.

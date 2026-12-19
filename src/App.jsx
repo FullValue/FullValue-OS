@@ -132,6 +132,9 @@ function AppInner() {
   const { state, dispatch } = useStore()
   const [activePage, setActivePage] = useState('journee')
   const [cmdOpen, setCmdOpen] = useState(false)
+  // Barre latérale pliée en rail d'icônes : choix gardé dans ce navigateur.
+  const [navCollapsed, setNavCollapsed] = useState(() => localStorage.getItem('cockpit:sidebar-collapsed') === '1')
+  useEffect(() => { localStorage.setItem('cockpit:sidebar-collapsed', navCollapsed ? '1' : '0') }, [navCollapsed])
   const [focusOpen, setFocusOpen] = useState(false)
   const [closingOpen, setClosingOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
@@ -430,6 +433,9 @@ function AppInner() {
         setActivePage={setActivePage}
         timerRunning={timerRunning}
         compact={isImmersive && !isMobile}
+        collapsed={navCollapsed}
+        onToggleCollapse={() => setNavCollapsed(v => !v)}
+        onOpenPalette={() => setCmdOpen(true)}
         onCapture={() => setCaptureOpen(true)}
       />
 
@@ -441,9 +447,9 @@ function AppInner() {
         </main>
       ) : (
         <main
-          className="transition-all duration-200"
           style={{
-            marginLeft: isMobile ? 0 : SIDEBAR_WIDTH,
+            marginLeft: isMobile ? 0 : (navCollapsed ? RAIL_WIDTH : SIDEBAR_WIDTH),
+            transition: 'margin-left 460ms cubic-bezier(0.32, 0.72, 0, 1)',
             // Téléphone : sous l'encoche en mode application, et au-dessus de la barre d'onglets flottante.
             padding: isMobile ? 'calc(12px + env(safe-area-inset-top)) 12px calc(104px + env(safe-area-inset-bottom))' : '12px 12px 64px 0',
           }}

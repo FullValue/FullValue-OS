@@ -122,14 +122,17 @@ function Editor({ doc, onClose }) {
   )
 }
 
-export default function Facturation() {
+// Avec « clientId », la page devient l'onglet Factures d'une fiche client : mêmes documents et mêmes
+// règles (numérotation, retards dérivés de l'échéance), filtrés sur ce client.
+export default function Facturation({ clientId = null }) {
   const { state, dispatch } = useStore()
   const [tab, setTab] = useState('invoice')
   const [openId, setOpenId] = useState(null)
   const billing = state.settings?.billing || {}
   // Ouvert d'office tant que les infos ne sont pas remplies, et reste ouvert pendant la saisie.
-  const [showSettings, setShowSettings] = useState(() => !billing.company)
-  const docs = state.clientInvoices || []
+  const [showSettings, setShowSettings] = useState(() => !clientId && !billing.company)
+  const allDocs = state.clientInvoices || []
+  const docs = clientId ? allDocs.filter(d => d.clientId === clientId) : allDocs
   const today = localDateStr()
   const rev = revenue(docs)
   const list = docs.filter(d => kindOf(d) === tab).sort((a, b) => (b.date || '').localeCompare(a.date || ''))
@@ -141,8 +144,8 @@ export default function Facturation() {
     const vat = billing.vatExempt ? 0 : Number(billing.defaultVat ?? 20)
     const doc = {
       kind,
-      number: nextNumber(docs, kind),
-      clientId: from?.clientId || '',
+      number: nextNumber(allDocs, kind),
+      clientId: from?.clientId || clientId || '',
       date,
       dueDate: addDays(date, kind === 'quote' ? 30 : Number(billing.paymentDays ?? 30)),
       lines: from?.lines?.map(l => ({ ...l, id: nanoid() })) || [{ id: nanoid(), label: '', qty: 1, unitPrice: 0 }],
@@ -163,23 +166,26 @@ export default function Facturation() {
     const client = clientOf(doc)
     const subject = `Relance — facture ${doc.number || doc.invoiceNumber}`
     const body = `Bonjour,\n\nSauf erreur de ma part, la facture ${doc.number || doc.invoiceNumber} de ${eur(totals(doc).ttc)}${doc.dueDate ? `, arrivée à échéance le ${new Date(doc.dueDate + 'T12:00:00').toLocaleDateString('fr-FR')}` : ''}, n'a pas encore été réglée.\n\nPourrais-tu me confirmer la date du paiement ?${billing.iban ? `\n\nIBAN : ${billing.iban}` : ''}\n\nMerci et bonne journée,\n${billing.company || ''}`
-    window.location.href = `mailto:${encodeURIComponent(client?.email || '')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    const to = client?.email || client?.contacts?.find(k => k.email)?.email || ''
+    window.location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
     update(doc.id, { remindedAt: new Date().toISOString(), reminders: (doc.reminders || 0) + 1 })
   }
 
-  const openDoc = openId?.startsWith('number:') ? docs.find(d => d.number === openId.slice(7)) : docs.find(d => d.id === openId)
+  const openDoc = openId?.startsWith('number:') ? allDocs.find(d => d.number === openId.slice(7)) : docs.find(d => d.id === openId)
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className={TITLE}>Facturation</h1>
-          <p className="text-sm text-[var(--text-tertiary)]">Devis, factures, paiements et relances. Le PDF s'ouvre prêt à imprimer ou à enregistrer.</p>
-        </div>
+    <div className={clientId ? 'space-y-4 p-4' : 'space-y-6'}>
+      <div className={`flex flex-wrap items-end gap-3 ${clientId ? 'justify-end' : 'justify-between'}`}>
+        {!clientId && (
+          <div>
+            <h1 className={TITLE}>Facturation</h1>
+            <p className="text-sm text-[var(--text-tertiary)]">Devis, factures, paiements et relances. Le PDF s'ouvre prêt à imprimer ou à enregistrer.</p>
+          </div>
+        )}
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => create('invoice')}><Plus size={14} /> Facture</Button>
           <Button variant="outline" onClick={() => create('quote')}><Plus size={14} /> Devis</Button>
-          <Button variant="ghost" onClick={() => setShowSettings(s => !s)}><Settings2 size={14} /> Mes infos</Button>
+          {!clientId && <Button variant="ghost" onClick={() => setShowSettings(s => !s)}><Settings2 size={14} /> Mes infos</Button>}
         </div>
       </div>
 

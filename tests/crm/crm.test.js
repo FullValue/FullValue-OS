@@ -94,3 +94,11 @@ test('brief du jour : section clients à relancer', () => {
   assert.match(b.text, /Clients à relancer \(1\)/)
   assert.match(b.text, /Cabinet Dupont : Envoyer le devis/)
 })
+
+test('prospect : refusé sur une fiche client, renvoyé vers le Pipeline', async () => {
+  const db = fakeDb({ clients: [], clientInteractions: [], tasks: [], projects: [] })
+  const ctx = { db, userId: 'u', actorLabel: 'Muse' }
+  await assert.rejects(tool('creer_client').run({ name: 'Nouveau', status: 'prospect' }, ctx), /Pipeline/)
+  const c = await tool('creer_client').run({ name: 'Nouveau' }, ctx)
+  assert.equal(c.status, 'active')
+})

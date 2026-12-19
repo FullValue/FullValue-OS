@@ -11,6 +11,11 @@ import { INTERACTION_KINDS, findClients, cleanContacts, interactionsOf, lastCont
 
 const ID = { type: 'string', description: 'Identifiant' }
 const CLIENT_STATUS = ['prospect', 'onboarding', 'active', 'paused', 'completed', 'archived']
+// Les prospects se suivent dans le Pipeline (affaires) : une fiche client se crée ou se modifie sans ce statut.
+const CLIENT_WRITE_STATUS = CLIENT_STATUS.filter(s => s !== 'prospect')
+function assertNotProspect(status) {
+  if (status === 'prospect') throw new Error('Un prospect se suit dans le Pipeline : utilise « enregistrer_affaire ». La fiche client se crée quand l’affaire est gagnée.')
+}
 const LINK = {
   type: 'object', required: ['url'],
   properties: { kind: { type: 'string', enum: Object.keys(CLIENT_LINK_KINDS) }, label: { type: 'string' }, url: { type: 'string' } },
@@ -41,7 +46,7 @@ function clientView(c, state) {
   const tasks = (state.tasks || []).filter(t => t.clientId === c.id)
   return {
     id: c.id, name: c.name, shortName: c.shortName || null, city: c.city || null, activityType: c.activityType || null,
-    status: c.status || 'prospect', projectId: c.projectId || null, links: c.links || [], brief: c.brief || null,
+    status: c.status || 'active', projectId: c.projectId || null, links: c.links || [], brief: c.brief || null,
     taches_ouvertes: tasks.filter(t => t.status !== 'done').length, taches_total: tasks.length, createdBy: c.createdBy || null,
     contacts: (c.contacts || []).map(k => ({ name: k.name || null, role: k.role || null, phone: k.phone || null, email: k.email || null })),
     prochaine_action: c.nextAction || null, date_relance: c.nextActionDate || null, dernier_echange: lastContactAt(state.clientInteractions, c.id),
@@ -112,12 +117,12 @@ export const MISSION_TOOLS = [
   {
     name: 'creer_client',
     writes: true,
-    description: "Crée une fiche client dans le Cockpit (visible dans l'espace Clients). Refuse un doublon de nom. N'invente aucun lien : ne renseigne que des URL vérifiées.",
+    description: "Crée une fiche client dans le Cockpit (visible dans l'espace Clients) pour un client signé. Un prospect se suit dans le Pipeline avec « enregistrer_affaire », pas ici. Refuse un doublon de nom. N'invente aucun lien : ne renseigne que des URL vérifiées.",
     inputSchema: {
       type: 'object', required: ['name'],
       properties: {
         name: { type: 'string' }, short_name: { type: 'string' }, city: { type: 'string' }, activity_type: { type: 'string' },
-        status: { type: 'string', enum: CLIENT_STATUS }, project_id: ID,
+        status: { type: 'string', enum: CLIENT_WRITE_STATUS }, project_id: ID,
         brief: { type: 'string', description: 'Contexte du dossier : prestation, livrables, points ouverts. Distinguer ce qui est confirmé de ce qui reste à confirmer.' },
         links: { type: 'array', items: LINK },
         contacts: { type: 'array', items: CONTACT, description: 'Interlocuteurs du client (nom, rôle, téléphone, email).' },
@@ -126,6 +131,7 @@ export const MISSION_TOOLS = [
     },
     async run(args, ctx) {
       return mutateState(ctx, s => {
+        assertNotProspect(args.status)
         if (args.project_id) findById(s.projects, args.project_id, 'Projet')
         const name = str(args.name, 200)
         if (!name) throw new Error('Nom du client vide.')
@@ -148,7 +154,7 @@ export const MISSION_TOOLS = [
     inputSchema: {
       type: 'object', required: ['id'],
       properties: {
-        id: ID, name: { type: 'string' }, city: { type: 'string' }, activity_type: { type: 'string' }, status: { type: 'string', enum: CLIENT_STATUS },
+        id: ID, name: { type: 'string' }, city: { type: 'string' }, activity_type: { type: 'string' }, status: { type: 'string', enum: CLIENT_WRITE_STATUS },
         project_id: ID, brief: { type: 'string' }, links: { type: 'array', items: LINK }, ajouter_liens: { type: 'array', items: LINK },
         contacts: { type: 'array', items: CONTACT }, ajouter_contacts: { type: 'array', items: CONTACT },
         prochaine_action: { type: 'string' }, date_relance: { ...DATE, type: ['string', 'null'] },
@@ -161,6 +167,7 @@ export const MISSION_TOOLS = [
         if (args.name !== undefined) c.name = str(args.name, 200) || c.name
         if (args.city !== undefined) c.city = str(args.city, 100) || ''
         if (args.activity_type !== undefined) c.activityType = str(args.activity_type, 100) || ''
+        assertNotProspect(args.status)
         if (args.status) c.status = args.status
         if (args.project_id !== undefined) c.projectId = args.project_id
         if (args.brief !== undefined) c.brief = str(args.brief, 6000)

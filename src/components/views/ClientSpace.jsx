@@ -1,14 +1,16 @@
 import { localDateStr } from '@/lib/backup'
-import { accentText, tint } from '@/lib/colors'
+import { accentText } from '@/lib/colors'
 import { useState, useRef, useEffect } from 'react'
 import {
-  Plus, Settings, LayoutDashboard, Kanban, FileText, Paperclip,
-  Timer, Receipt, Trash2, Archive, Check, X, ExternalLink,
-  CheckSquare, Clock, StickyNote, Calendar, Upload, Zap, Play, CalendarDays, ChevronRight, MessagesSquare,
+  Plus, Settings, Kanban, FileText, Paperclip,
+  Receipt, Trash2, Archive, Check, X, ExternalLink,
+  Zap, Play, CalendarDays, MessagesSquare,
 } from 'lucide-react'
 import ClientLinks from '@/components/clients/ClientLinks'
 import { FilTab, ContactsEditor, NextActionCard } from '@/components/clients/ClientCrm'
-import { cleanContacts } from '@/lib/crm'
+import { cleanContacts, lastContactAt } from '@/lib/crm'
+import { displayStatus, eur, kindOf, totals } from '@/lib/billing'
+import Facturation from '@/components/views/Facturation'
 import { useStore } from '@/store/useStore'
 import ViewContainer from '@/views/ViewContainer'
 import Drawer from '@/components/ui/Drawer'
@@ -48,24 +50,14 @@ const STATUS_LABELS = {
 const ACTIVITY_TYPES = ['E-commerce', 'Service B2B', 'Santé', 'Restauration', 'Retail', 'Tech', 'Immobilier', 'Autre']
 
 const CLIENT_TABS = [
-  { id: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
   { id: 'fil', label: 'Fil', Icon: MessagesSquare },
-  { id: 'kanban', label: 'Kanban', Icon: Kanban },
-  { id: 'notes', label: 'Notes', Icon: FileText },
-  { id: 'hub', label: 'Hub Docs', Icon: Paperclip },
-  { id: 'sessions', label: 'Sessions', Icon: Timer },
-  { id: 'facturation', label: 'Facturation', Icon: Receipt },
+  { id: 'taches', label: 'Tâches', Icon: Kanban },
+  { id: 'docs', label: 'Docs et notes', Icon: Paperclip },
+  { id: 'factures', label: 'Factures', Icon: Receipt },
 ]
 
 const DOC_TYPES = ['doc', 'pdf', 'lien', 'spreadsheet', 'design']
 const DOC_ICONS = { doc: '📝', pdf: '📕', lien: '🔗', spreadsheet: '📊', design: '🎨' }
-
-const INVOICE_STATUSES = {
-  to_emit: { label: 'À émettre', color: '#FFD66B' },
-  sent: { label: 'Envoyée', color: '#A8D4F0' },
-  paid: { label: 'Payée', color: 'var(--green-deep)' },
-  overdue: { label: 'En retard', color: 'var(--red-deep)' },
-}
 
 // Mapping statut → variante sémantique de <UIBadge> (le sens dicte la couleur)
 const STATUS_BADGE_VARIANT = {
@@ -77,49 +69,14 @@ const STATUS_BADGE_VARIANT = {
   archived: 'default',
 }
 
-const INVOICE_STATUS_VARIANT = {
-  to_emit: 'yellow',
-  sent: 'blue',
-  paid: 'green',
-  overdue: 'red',
-}
-
 function formatDuration(s) {
   if (!s) return '0m'
   const h = Math.floor(s / 3600); const m = Math.floor((s % 3600) / 60)
   return h > 0 ? `${h}h${m > 0 ? m + 'm' : ''}` : `${m}m`
 }
 
-function formatMoney(n) {
-  return n?.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0 }) ?? '0 €'
-}
-
 function getWeekStart() {
   const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d
-}
-function getMonthStart() {
-  const d = new Date(); d.setDate(1); d.setHours(0,0,0,0); return d
-}
-
-// ─── Stat Widget ──────────────────────────────────────────────────────────────
-
-function Widget({ icon, label, main, sub, accent, onClick }) {
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      onClick={onClick}
-      className="h-auto w-full min-w-0 flex-col items-start justify-start gap-0 whitespace-normal rounded-xl p-4 text-left transition-all hover:bg-[var(--bg-card)] hover:scale-[1.02]"
-      style={{ background: 'var(--c-card)', border: '1px solid var(--c-border)' }}
-    >
-      <div className="flex items-center gap-2 mb-3">
-        <span className="text-base">{icon}</span>
-        <span className="text-[10px] text-[var(--text-tertiary)] uppercase tracking-wider font-medium">{label}</span>
-      </div>
-      <p className="max-w-full truncate font-mono text-xl font-semibold leading-none sm:text-2xl" style={{ color: accentText(accent) }}>{main}</p>
-      <p className="text-[11px] text-[var(--text-tertiary)] mt-1">{sub}</p>
-    </Button>
-  )
 }
 
 // ─── Inline date editor ───────────────────────────────────────────────────────
@@ -163,7 +120,7 @@ function InlineDateEditor({ value, onSave, placeholder, color }) {
 
 // ─── Session task picker ──────────────────────────────────────────────────────
 
-function ClientSessionPicker({ client, tasks, accent, onStart, onClose }) {
+function ClientSessionPicker({ client, tasks, onStart, onClose }) {
   const active = tasks.filter(t => t.clientId === client.id && t.status !== 'done')
   const URGENCY_ORDER = { critical: 0, 'very-urgent': 1, urgent: 2 }
   const sorted = [...active].sort((a, b) => (URGENCY_ORDER[a.urgency] ?? 9) - (URGENCY_ORDER[b.urgency] ?? 9))
@@ -209,324 +166,62 @@ function ClientSessionPicker({ client, tasks, accent, onStart, onClose }) {
   )
 }
 
-// ─── Urgent task row ──────────────────────────────────────────────────────────
+// ─── Résumé de la fiche (au-dessus des onglets) ───────────────────────────────
 
-function UrgentTaskRow({ task }) {
-  const meta = {
-    critical:      { icon: '🚨', color: '#DC2626', label: 'Critique' },
-    'very-urgent': { icon: '🔥', color: '#CC5500', label: 'Très urgent' },
-    urgent:        { icon: '⚡', color: '#B45309', label: 'Urgent' },
-  }[task.urgency] || {}
-
+function Stat({ label, main, sub, tone, onClick }) {
   return (
-    <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl"
-      style={{ background: tint(meta.color, 5), border: `1px solid ${tint(meta.color, 15)}` }}>
-      <span className="text-sm flex-shrink-0">{meta.icon}</span>
-      <span className="flex-1 text-xs truncate" style={{ color: 'var(--text-secondary)' }}>{task.title}</span>
-      <span className="text-[9px] px-1.5 py-0.5 rounded-full flex-shrink-0 font-medium"
-        style={{ background: tint(meta.color, 13), color: accentText(meta.color) }}>
-        {meta.label}
-      </span>
-      {task.dueDate && (
-        <span className="font-mono text-[10px] flex-shrink-0" style={{ color: 'var(--text-tertiary)' }}>
-          {new Date(task.dueDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
-        </span>
-      )}
-    </div>
+    <button type="button" onClick={onClick} disabled={!onClick}
+      className="min-w-0 rounded-xl border border-[var(--border-medium)] bg-[var(--bg-card)] px-3 py-2.5 text-left transition-colors enabled:hover:border-[var(--border-strong)]">
+      <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">{label}</p>
+      <p className="truncate font-mono text-lg font-semibold leading-tight text-[var(--text-primary)]">{main}</p>
+      <p className="truncate text-[11px]" style={{ color: tone || 'var(--text-tertiary)' }}>{sub}</p>
+    </button>
   )
 }
 
-// ─── Deadlines Panel ─────────────────────────────────────────────────────────
-
-function DeadlinesPanel({ tasks }) {
-  const { state } = useStore()
-  const now = new Date()
-  const DAY_ABBR = ['DIM', 'LUN', 'MAR', 'MER', 'JEU', 'VEN', 'SAM']
-
-  const upcoming = [...tasks]
-    .filter(t => t.dueDate && t.status !== 'done')
-    .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate))
-    .slice(0, 7)
-
-  const urgentCount = upcoming.filter(t => Math.ceil((new Date(t.dueDate) - now) / 86400000) <= 1).length
-
-  return (
-    <div className="rounded-xl overflow-hidden h-full flex flex-col"
-      style={{ background: 'var(--c-card)', border: '1px solid var(--c-border)' }}>
-      <div className="px-4 py-3 flex items-center justify-between flex-shrink-0"
-        style={{ borderBottom: '1px solid var(--c-border)' }}>
-        <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>Prochaines deadlines</span>
-        <div className="flex items-center gap-2">
-          {urgentCount > 0 && (
-            <UIBadge variant="red" className="rounded-full">
-              {urgentCount} urgente{urgentCount > 1 ? 's' : ''}
-            </UIBadge>
-          )}
-          <ChevronRight size={14} style={{ color: 'var(--text-tertiary)' }} />
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto">
-        {upcoming.map(task => {
-          const due = new Date(task.dueDate)
-          const daysLeft = Math.ceil((due - now) / 86400000)
-          const isRed = daysLeft <= 1
-          const dayStr = DAY_ABBR[due.getDay()]
-          const dateNum = due.getDate()
-          const project = state.projects.find(p => p.id === task.projectId)
-          const dotColor = project?.color || '#8B7CFF'
-          return (
-            <div key={task.id} className="flex items-center gap-3 px-4 py-2.5"
-              style={{ borderBottom: '1px solid var(--c-border)' }}>
-              <div className="w-12 flex-shrink-0 flex items-center gap-1">
-                <span className="text-[11px] font-bold"
-                  style={{ color: isRed ? 'var(--red-deep)' : 'var(--text-tertiary)' }}>
-                  {dayStr}.
-                </span>
-                {!isRed && (
-                  <span className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>{dateNum}</span>
-                )}
-              </div>
-              <span className="flex-1 text-xs truncate"
-                style={{ color: isRed ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
-                {task.title}
-              </span>
-              {(task.urgency === 'urgent' || task.urgency === 'very-urgent') && (
-                <span className="text-sm flex-shrink-0">⚡</span>
-              )}
-              {task.ship80 && (
-                <UIBadge variant="violet" className="flex-shrink-0">80%</UIBadge>
-              )}
-              <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: dotColor }} />
-            </div>
-          )
-        })}
-        {upcoming.length === 0 && (
-          <p className="px-4 py-8 text-xs text-center" style={{ color: 'var(--text-tertiary)' }}>
-            Aucune deadline à venir
-          </p>
-        )}
-      </div>
-    </div>
-  )
+function since(at) {
+  const days = Math.floor((Date.now() - new Date(at).getTime()) / 86400000)
+  return days <= 0 ? "aujourd'hui" : days === 1 ? 'hier' : `il y a ${days} j`
 }
 
-// ─── Dashboard Tab ────────────────────────────────────────────────────────────
-
-function DashboardTab({ client, tasks, sessions, clientNotes, clientDocuments, clientInvoices, appointments, onTabChange, accent, onStartTask }) {
-  const { dispatch } = useStore()
+function ClientSummary({ client, accent, onTabChange, onStartTask }) {
+  const { state, dispatch } = useStore()
   const [showPicker, setShowPicker] = useState(false)
-
+  const today = localDateStr()
+  const open = state.tasks.filter(t => t.clientId === client.id && t.status !== 'done')
+  const late = open.filter(t => t.dueDate && t.dueDate < today).length
+  const due = (state.clientInvoices || []).filter(d => d.clientId === client.id && kindOf(d) === 'invoice' && ['sent', 'overdue'].includes(displayStatus(d, today)))
+  const overdue = due.filter(d => displayStatus(d, today) === 'overdue').length
+  const last = lastContactAt(state.clientInteractions, client.id)
   const weekStart = getWeekStart()
-  const clientTasks = tasks.filter(t => t.clientId === client.id)
-  const activeTasks = clientTasks.filter(t => t.status !== 'done')
-  const doneTasks = clientTasks.filter(t => t.status === 'done')
-  const clientSessions = sessions.filter(s => s.clientId === client.id)
-  const weekSessions = clientSessions.filter(s => new Date(s.date) >= weekStart)
-  const weekTime = weekSessions.reduce((a, s) => a + s.duration, 0)
-  const notes = clientNotes.filter(n => n.clientId === client.id)
-  const docs = clientDocuments.filter(d => d.clientId === client.id)
-  const now = new Date()
-  const upcomingRdv = appointments.filter(a => a.clientId === client.id && new Date(a.date) >= now && new Date(a.date) <= new Date(now.getTime() + 7 * 86400000))
-  const pendingInvoices = clientInvoices.filter(i => i.clientId === client.id && i.kind !== 'quote' && i.status === 'to_emit')
-  const pendingAmount = pendingInvoices.reduce((a, i) => a + (i.amountTtc || 0), 0)
-  const overdueTasks = clientTasks.filter(t => t.dueDate && new Date(t.dueDate) < now && t.status !== 'done')
-
-  const URGENCY_ORDER = { critical: 0, 'very-urgent': 1, urgent: 2 }
-  const urgentTasks = clientTasks
-    .filter(t => t.urgency && t.status !== 'done')
-    .sort((a, b) => (URGENCY_ORDER[a.urgency] ?? 9) - (URGENCY_ORDER[b.urgency] ?? 9))
-
-  const daysSigned = client.startDate
-    ? Math.floor((new Date() - new Date(client.startDate)) / 86400000)
-    : null
-
-  const daysLeft = client.deadline
-    ? Math.ceil((new Date(client.deadline) - new Date()) / 86400000)
-    : null
-  const deadlineColor = daysLeft == null ? null : daysLeft < 0 ? 'var(--red-deep)' : daysLeft <= 7 ? 'var(--yellow-deep)' : accentText(accent)
-
-  function handleStartSession(_, taskId) {
-    setShowPicker(false)
-    onStartTask?.(null, taskId)
-  }
+  const weekTime = state.sessions.filter(s => s.clientId === client.id && new Date(s.date) >= weekStart).reduce((a, s) => a + s.duration, 0)
+  const daysLeft = client.deadline ? Math.ceil((new Date(client.deadline) - new Date()) / 86400000) : null
+  const deadlineColor = daysLeft == null ? accent : daysLeft < 0 ? 'var(--red-deep)' : daysLeft <= 7 ? 'var(--yellow-deep)' : accentText(accent)
 
   return (
-    <div className="p-4 space-y-4">
-
-      {/* ── Hero card ─────────────────────────────────────────────────────── */}
-      <div className="rounded-2xl p-5" style={{ background: accent + '0E', border: `1px solid ${accent}28` }}>
-        <div className="flex flex-wrap items-start gap-4 mb-5">
-          {/* Left: identity */}
-          <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl font-bold flex-shrink-0"
-            style={{ background: accent + '22', color: accentText(accent) }}>
-            {(client.shortName || client.name).charAt(0).toUpperCase()}
-          </div>
-          <div className="flex-1 min-w-0">
-            <h2 className="text-xl font-bold leading-tight mb-1" style={{ color: accentText(accent) }}>
-              {client.name}
-            </h2>
-            <div className="flex items-center gap-2 flex-wrap">
-              {daysSigned !== null ? (
-                <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                  Signé le{' '}
-                  <InlineDateEditor
-                    value={client.startDate}
-                    onSave={v => dispatch({ type: 'UPDATE_CLIENT', payload: { id: client.id, startDate: v } })}
-                    placeholder="+ date signature"
-                    color={accent}
-                  />
-                  {' '}·{' '}
-                  <span className="font-mono font-semibold" style={{ color: 'var(--text-secondary)' }}>
-                    {daysSigned}j
-                  </span>
-                </span>
-              ) : (
-                <InlineDateEditor
-                  value={client.startDate}
-                  onSave={v => dispatch({ type: 'UPDATE_CLIENT', payload: { id: client.id, startDate: v } })}
-                  placeholder="+ date de signature"
-                  color={accent}
-                />
-              )}
-            </div>
-          </div>
-
-          {/* Right: deadline (passe sous l'identité sur mobile) */}
-          <div className="flex-shrink-0 basis-full pl-16 sm:basis-auto sm:pl-0 sm:text-right">
-            {daysLeft !== null ? (
-              <div className="flex flex-col items-start gap-1 sm:items-end">
-                <span className="text-[9px] uppercase tracking-wider" style={{ color: 'var(--text-tertiary)' }}>Deadline</span>
-                <span className="font-mono text-2xl font-bold leading-none" style={{ color: deadlineColor }}>
-                  {daysLeft < 0 ? `+${Math.abs(daysLeft)}j` : `J-${daysLeft}`}
-                </span>
-                <InlineDateEditor
-                  value={client.deadline}
-                  onSave={v => dispatch({ type: 'UPDATE_CLIENT', payload: { id: client.id, deadline: v } })}
-                  placeholder=""
-                  color={deadlineColor}
-                />
-              </div>
-            ) : (
-              <div className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl cursor-pointer transition-colors hover:bg-[rgba(var(--ink),0.08)]"
-                style={{ color: 'var(--text-tertiary)', border: '1px dashed rgba(var(--ink),0.1)' }}>
-                <CalendarDays size={12} />
-                <InlineDateEditor
-                  value={client.deadline}
-                  onSave={v => dispatch({ type: 'UPDATE_CLIENT', payload: { id: client.id, deadline: v } })}
-                  placeholder="Deadline remise"
-                  color={accent}
-                />
-              </div>
-            )}
-          </div>
-        </div>
-
-        <ClientLinks client={client} />
-        <div className="mb-4"><NextActionCard key={`${client.id}:${client.nextAction}:${client.nextActionDate}`} client={client} accent={accent} /></div>
-
-        {/* Actions */}
-        <div className="flex gap-2 relative">
-          <Button
-            onClick={() => setShowPicker(v => !v)}
-            className="gap-2 font-semibold hover:opacity-90"
-            style={{ background: accent, color: '#0a0a0a' }}
-          >
-            <Play size={13} strokeWidth={2.5} />
-            Lancer session
-          </Button>
-          {showPicker && (
-            <ClientSessionPicker
-              client={client}
-              tasks={tasks}
-              accent={accent}
-              onStart={handleStartSession}
-              onClose={() => setShowPicker(false)}
-            />
-          )}
-        </div>
+    <div className="mb-4 space-y-3">
+      <NextActionCard key={`${client.id}:${client.nextAction}:${client.nextActionDate}`} client={client} accent={accent} />
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Stat label="Tâches ouvertes" main={open.length} sub={late ? `${late} en retard` : 'aucune en retard'} tone={late ? 'var(--red-deep)' : null} onClick={() => onTabChange('taches')} />
+        <Stat label="À encaisser" main={eur(due.reduce((a, d) => a + totals(d).ttc, 0))} sub={overdue ? `${overdue} facture${overdue > 1 ? 's' : ''} en retard` : `${due.length} facture${due.length > 1 ? 's' : ''} envoyée${due.length > 1 ? 's' : ''}`} tone={overdue ? 'var(--red-deep)' : null} onClick={() => onTabChange('factures')} />
+        <Stat label="Dernier échange" main={last ? since(last) : '—'} sub={last ? new Date(last).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : 'rien de noté'} onClick={() => onTabChange('fil')} />
+        <Stat label="Temps" main={formatDuration(weekTime)} sub="cette semaine" />
       </div>
-
-      {/* ── Stats + Deadlines ─────────────────────────────────────────────── */}
-      <div className="flex flex-col md:flex-row gap-3">
-        <div className="grid grid-cols-2 gap-2.5 md:w-[50%] md:flex-shrink-0">
-          <Widget icon="✓" label="Tâches" main={activeTasks.length} sub={`${doneTasks.length} terminées`} accent={accent} onClick={() => onTabChange('kanban')} />
-          <Widget icon="📎" label="Hub" main={docs.length} sub="documents" accent={accent} onClick={() => onTabChange('hub')} />
-          <Widget icon="⏱" label="Temps" main={formatDuration(weekTime)} sub="cette semaine" accent={accent} onClick={() => onTabChange('sessions')} />
-          <Widget icon="📝" label="Notes" main={notes.length} sub="notes" accent={accent} onClick={() => onTabChange('notes')} />
-          <Widget icon="📅" label="Prochains" main={upcomingRdv.length} sub="RDV 7 jours" accent={accent} onClick={() => onTabChange('sessions')} />
-          <Widget icon="💰" label="Facturation" main={formatMoney(pendingAmount)} sub="à émettre" accent={accent} onClick={() => onTabChange('facturation')} />
-        </div>
-        <div className="flex-1 flex flex-col gap-3">
-          {urgentTasks.length > 0 && (
-            <div className="rounded-xl"
-              style={{ background: 'var(--c-card)', border: '1px solid var(--c-border)' }}>
-              <div className="px-4 py-2.5" style={{ borderBottom: '1px solid var(--c-border)' }}>
-                <span className="text-[10px] uppercase tracking-wider font-medium" style={{ color: 'var(--text-tertiary)' }}>
-                  Tâches urgentes · {urgentTasks.length}
-                </span>
-              </div>
-              {urgentTasks.map((task, i) => {
-                const meta = {
-                  critical:      { icon: '🚨', color: '#DC2626', label: 'Critique' },
-                  'very-urgent': { icon: '🔥', color: '#CC5500', label: 'Très urgent' },
-                  urgent:        { icon: '⚡', color: '#B45309', label: 'Urgent' },
-                }[task.urgency] || {}
-                return (
-                  <div key={task.id} className="flex items-center gap-3 px-4 py-2.5"
-                    style={i < urgentTasks.length - 1 ? { borderBottom: '1px solid var(--c-border)' } : {}}>
-                    <div className="w-0.5 h-4 rounded-full flex-shrink-0" style={{ background: meta.color }} />
-                    <span className="text-sm flex-shrink-0">{meta.icon}</span>
-                    <span className="flex-1 text-xs truncate" style={{ color: 'var(--text-secondary)' }}>{task.title}</span>
-                    <span className="text-[9px] px-1.5 py-0.5 rounded-full flex-shrink-0 font-medium"
-                      style={{ background: tint(meta.color, 13), color: accentText(meta.color) }}>
-                      {meta.label}
-                    </span>
-                  </div>
-                )
-              })}
-            </div>
-          )}
-          <DeadlinesPanel tasks={tasks} />
-        </div>
+      <ClientLinks client={client} />
+      <div className="relative flex flex-wrap items-center gap-2">
+        <Button onClick={() => setShowPicker(v => !v)} className="gap-2 font-semibold hover:opacity-90" style={{ background: accent, color: '#0a0a0a' }}>
+          <Play size={13} strokeWidth={2.5} /> Lancer session
+        </Button>
+        {showPicker && (
+          <ClientSessionPicker client={client} tasks={state.tasks} accent={accent}
+            onStart={(_, taskId) => { setShowPicker(false); onStartTask?.(null, taskId) }} onClose={() => setShowPicker(false)} />
+        )}
+        <span className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-[var(--border-medium)] px-3 py-1.5 text-xs text-[var(--text-tertiary)]">
+          <CalendarDays size={12} />
+          {daysLeft !== null && <span className="font-mono font-semibold" style={{ color: deadlineColor }}>{daysLeft < 0 ? `+${Math.abs(daysLeft)}j` : `J-${daysLeft}`}</span>}
+          <InlineDateEditor value={client.deadline} onSave={v => dispatch({ type: 'UPDATE_CLIENT', payload: { id: client.id, deadline: v } })} placeholder="Deadline remise" color={deadlineColor} />
+        </span>
       </div>
-
-      {/* ── Overdue alert ─────────────────────────────────────────────────── */}
-      {overdueTasks.length > 0 && (
-        <div className="rounded-xl px-4 py-3 flex items-center gap-2"
-          style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.25)' }}>
-          <span className="text-sm">⚠</span>
-          <span className="text-xs" style={{ color: 'var(--red-deep)' }}>
-            {overdueTasks.length} tâche{overdueTasks.length > 1 ? 's' : ''} en retard
-          </span>
-          <div className="ml-auto flex flex-col gap-0.5">
-            {overdueTasks.slice(0, 3).map(t => (
-              <span key={t.id} className="text-[10px] text-[var(--text-tertiary)] truncate max-w-[200px]">{t.title}</span>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* ── Sessions récentes ─────────────────────────────────────────────── */}
-      {weekSessions.length > 0 && (
-        <div>
-          <p className="text-[10px] uppercase tracking-wider font-medium mb-2" style={{ color: 'var(--text-tertiary)' }}>
-            Sessions cette semaine
-          </p>
-          <div className="flex flex-col gap-2">
-            {weekSessions.slice(0, 5).map(s => (
-              <div key={s.id} className="flex items-center gap-3 px-3 py-2 rounded-xl"
-                style={{ background: 'var(--c-card)', border: '1px solid var(--c-border)' }}>
-                <div className="w-1.5 h-1.5 rounded-full flex-shrink-0"  />
-                <span className="flex-1 text-xs truncate" style={{ color: 'var(--text-secondary)' }}>{s.note || '—'}</span>
-                <span className="font-mono text-[10px] flex-shrink-0" style={{ color: 'var(--text-tertiary)' }}>{formatDuration(s.duration)}</span>
-                <span className="font-mono text-[10px] flex-shrink-0" style={{ color: 'var(--text-tertiary)' }}>
-                  {new Date(s.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   )
 }
@@ -791,151 +486,6 @@ function HubTab({ client, accent }) {
   )
 }
 
-// ─── Sessions Tab ─────────────────────────────────────────────────────────────
-
-function SessionsTab({ client, accent }) {
-  const { state } = useStore()
-  const weekStart = getWeekStart(); const monthStart = getMonthStart()
-
-  const sessions = state.sessions.filter(s => s.clientId === client.id).sort((a, b) => new Date(b.date) - new Date(a.date))
-  const weekTime = sessions.filter(s => new Date(s.date) >= weekStart).reduce((a, s) => a + s.duration, 0)
-  const monthTime = sessions.filter(s => new Date(s.date) >= monthStart).reduce((a, s) => a + s.duration, 0)
-  const allTime = sessions.reduce((a, s) => a + s.duration, 0)
-
-  return (
-    <div className="p-4 space-y-4">
-      <div className="grid grid-cols-3 gap-3">
-        {[['Cette semaine', weekTime], ['Ce mois', monthTime], ['Total', allTime]].map(([label, val]) => (
-          <div key={label} className="rounded-xl p-3 text-center" style={{ background: 'var(--c-card)', border: '1px solid var(--c-border)' }}>
-            <p className="font-mono text-xl font-medium" style={{ color: accentText(accent) }}>{formatDuration(val)}</p>
-            <p className="text-[10px] text-[var(--text-tertiary)] mt-0.5">{label}</p>
-          </div>
-        ))}
-      </div>
-
-      {sessions.length === 0 ? (
-        <EmptyState icon={Timer} title="Aucune session enregistrée" />
-      ) : (
-        <div className="flex flex-col gap-2">
-          {sessions.map(s => (
-            <div key={s.id} className="flex items-center gap-3 px-4 py-3 rounded-xl" style={{ background: 'var(--c-card)', border: '1px solid var(--c-border)' }}>
-              <div className="w-1.5 h-1.5 rounded-full flex-shrink-0"  />
-              <span className="flex-1 text-sm text-[var(--text-secondary)] truncate">{s.note || '—'}</span>
-              <span className="font-mono text-sm font-medium" style={{ color: accentText(accent) }}>{formatDuration(s.duration)}</span>
-              <span className="font-mono text-[10px] text-[var(--text-tertiary)] flex-shrink-0">
-                {new Date(s.date).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-// ─── Facturation Tab ──────────────────────────────────────────────────────────
-
-function FacturationTab({ client, accent }) {
-  const { state, dispatch } = useStore()
-  const [showForm, setShowForm] = useState(false)
-  const [num, setNum] = useState(''); const [date, setDate] = useState(''); const [amtHt, setAmtHt] = useState(''); const [vat, setVat] = useState('20'); const [desc, setDesc] = useState(''); const [status, setStatus] = useState('to_emit')
-
-  const invoices = state.clientInvoices.filter(i => i.clientId === client.id && i.kind !== 'quote').sort((a, b) => new Date(b.date) - new Date(a.date))
-  const totalFact = invoices.filter(i => i.status === 'paid').reduce((a, i) => a + (i.amountTtc || 0), 0)
-  const toReceive = invoices.filter(i => i.status === 'sent').reduce((a, i) => a + (i.amountTtc || 0), 0)
-  const overdue = invoices.filter(i => i.status === 'overdue').reduce((a, i) => a + (i.amountTtc || 0), 0)
-
-  function addInvoice() {
-    const ht = parseFloat(amtHt) || 0; const vatRate = parseFloat(vat) || 0
-    const ttc = ht * (1 + vatRate / 100)
-    dispatch({ type: 'ADD_CLIENT_INVOICE', payload: { clientId: client.id, invoiceNumber: num.trim(), date: date || localDateStr(), amountHt: ht, vatRate, amountTtc: ttc, description: desc.trim(), status } })
-    setNum(''); setDate(''); setAmtHt(''); setDesc(''); setStatus('to_emit'); setShowForm(false)
-    toast.success('Facture créée')
-  }
-
-  function updateInvoiceStatus(id, nextStatus) {
-    dispatch({ type: 'UPDATE_CLIENT_INVOICE', payload: { id, status: nextStatus } })
-    toast.success('Facture mise à jour')
-  }
-
-  function deleteInvoice(id) {
-    const snap = state.clientInvoices.find(i => i.id === id)
-    dispatch({ type: 'DELETE_CLIENT_INVOICE', payload: id })
-    toastUndo('Facture supprimée', () => dispatch({ type: 'RESTORE_ITEMS', payload: { clientInvoices: [snap] } }))
-  }
-
-  return (
-    <div className="p-4 space-y-4">
-      <div className="grid grid-cols-3 gap-3">
-        {[['Payé', totalFact, 'var(--green-deep)'], ['À recevoir', toReceive, 'var(--yellow-deep)'], ['En retard', overdue, 'var(--red-deep)']].map(([label, val, color]) => (
-          <div key={label} className="rounded-xl p-3 text-center" style={{ background: 'var(--c-card)', border: '1px solid var(--c-border)' }}>
-            <p className="font-mono text-lg font-semibold" style={{ color: accentText(color) }}>{formatMoney(val)}</p>
-            <p className="text-[10px] text-[var(--text-tertiary)] mt-0.5">{label}</p>
-          </div>
-        ))}
-      </div>
-
-      <div className="flex items-center justify-between">
-        <p className="text-[10px] text-[var(--text-tertiary)] uppercase tracking-wider">{invoices.length} facture{invoices.length > 1 ? 's' : ''}</p>
-        <Button size="sm" onClick={() => setShowForm(true)} style={{ background: accent + '18', color: accentText(accent) }}>
-          <Plus size={12} /> Nouvelle facture
-        </Button>
-      </div>
-
-      {showForm && (
-        <Card className="rounded-xl p-4 space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <Input value={num} onChange={e => setNum(e.target.value)} placeholder="N° facture *" />
-            <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
-            <Input value={amtHt} onChange={e => setAmtHt(e.target.value)} placeholder="Montant HT (€) *" type="number" />
-            <Input value={vat} onChange={e => setVat(e.target.value)} placeholder="TVA (%)" type="number" />
-          </div>
-          <Input value={desc} onChange={e => setDesc(e.target.value)} placeholder="Description (optionnel)" />
-          <div className="flex gap-2 flex-wrap">
-            {Object.entries(INVOICE_STATUSES).map(([k, v]) => (
-              <Button key={k} type="button" variant="ghost" size="sm" onClick={() => setStatus(k)} className="px-2.5" style={status === k ? { background: tint(v.color, 13), color: accentText(v.color), border: `1px solid ${tint(v.color, 25)}` } : { background: 'rgba(var(--ink),0.05)', color: 'var(--text-tertiary)' }}>
-                {v.label}
-              </Button>
-            ))}
-          </div>
-          <div className="flex gap-2">
-            <Button onClick={addInvoice} className="flex-1">Enregistrer</Button>
-            <Button variant="ghost" onClick={() => setShowForm(false)} className="flex-1">Annuler</Button>
-          </div>
-        </Card>
-      )}
-
-      {invoices.length === 0 && !showForm ? (
-        <EmptyState icon={Receipt} title="Aucune facture" />
-      ) : (
-        <div className="flex flex-col gap-2">
-          {invoices.map(inv => {
-            const s = INVOICE_STATUSES[inv.status] || INVOICE_STATUSES.to_emit
-            return (
-              <div key={inv.id} className="flex items-center gap-3 px-4 py-3 rounded-xl group" style={{ background: 'var(--c-card)', border: '1px solid var(--c-border)' }}>
-                <div>
-                  <p className="text-sm font-medium text-[var(--text-primary)]">{inv.invoiceNumber || '—'}</p>
-                  {inv.description && <p className="text-[10px] text-[var(--text-tertiary)]">{inv.description}</p>}
-                </div>
-                <div className="ml-auto text-right flex-shrink-0 flex flex-col items-end gap-1">
-                  <p className="font-mono text-sm font-semibold" style={{ color: accentText(s.color) }}>{formatMoney(inv.amountTtc)}</p>
-                  <UIBadge variant={INVOICE_STATUS_VARIANT[inv.status] || 'default'} className="rounded-full">{s.label}</UIBadge>
-                </div>
-                {['to_emit', 'sent', 'paid', 'overdue'].filter(k => k !== inv.status).slice(0, 1).map(nextStatus => (
-                  <Button key={nextStatus} variant="subtle" size="xs" onClick={() => updateInvoiceStatus(inv.id, nextStatus)} className="flex-shrink-0">
-                    → {INVOICE_STATUSES[nextStatus]?.label}
-                  </Button>
-                ))}
-                <Button variant="ghost" size="icon-sm" onClick={() => deleteInvoice(inv.id)} className="opacity-0 group-hover:opacity-100 flex-shrink-0 text-[var(--text-tertiary)] hover:text-[var(--red-deep)]"><Trash2 size={12} /></Button>
-              </div>
-            )
-          })}
-        </div>
-      )}
-    </div>
-  )
-}
-
 // ─── Client Form ──────────────────────────────────────────────────────────────
 
 function ClientForm({ initial = {}, onSubmit, onClose }) {
@@ -943,7 +493,7 @@ function ClientForm({ initial = {}, onSubmit, onClose }) {
   const [shortName, setShortName] = useState(initial.shortName || '')
   const [city, setCity] = useState(initial.city || '')
   const [activityType, setActivityType] = useState(initial.activityType || '')
-  const [status, setStatus] = useState(initial.status || 'prospect')
+  const [status, setStatus] = useState(initial.status || 'active')
   const [startDate, setStartDate] = useState(initial.startDate || '')
   const [accentColor, setAccentColor] = useState(initial.accentColor || ACCENT_COLORS[0])
   const [contacts, setContacts] = useState(initial.contacts || [])
@@ -981,8 +531,9 @@ function ClientForm({ initial = {}, onSubmit, onClose }) {
         <div>
           <Label>Statut</Label>
           <NativeSelect value={status} onChange={e => setStatus(e.target.value)}>
-            {Object.entries(STATUS_LABELS).filter(([k]) => k !== 'archived').map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+            {Object.entries(STATUS_LABELS).filter(([k]) => k !== 'archived' && (k !== 'prospect' || initial.status === 'prospect')).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </NativeSelect>
+          <p className="mt-1 text-[11px] text-[var(--text-tertiary)]">Un prospect se suit dans Pipeline : la fiche se crée quand l'affaire est gagnée.</p>
         </div>
       </div>
       <div>
@@ -1068,7 +619,7 @@ function ClientSettingsDrawer({ client, onClose }) {
 
 function ClientDashboard({ client, onStartTask }) {
   const { state, dispatch } = useStore()
-  const [activeTab, setActiveTab] = useState('dashboard')
+  const [activeTab, setActiveTab] = useState('fil')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [importSuccess, setImportSuccess] = useState(null)
@@ -1122,6 +673,8 @@ function ClientDashboard({ client, onStartTask }) {
           </div>
         </div>
 
+        <ClientSummary client={client} accent={accent} onTabChange={setActiveTab} onStartTask={onStartTask} />
+
         {/* Tabs */}
         <div className="flex items-center gap-0.5 overflow-x-auto" style={{ borderBottom: '1px solid var(--c-border)' }}>
           {CLIENT_TABS.map(tab => (
@@ -1142,16 +695,8 @@ function ClientDashboard({ client, onStartTask }) {
 
       {/* Tab content */}
       <div className="flex-1 max-w-5xl mx-auto w-full">
-        {activeTab === 'dashboard' && (
-          <DashboardTab
-            client={client} accent={accent}
-            tasks={state.tasks} sessions={state.sessions}
-            clientNotes={state.clientNotes} clientDocuments={state.clientDocuments}
-            clientInvoices={state.clientInvoices} appointments={state.appointments}
-            onTabChange={setActiveTab} onStartTask={onStartTask}
-          />
-        )}
-        {activeTab === 'kanban' && (
+        {activeTab === 'fil' && <FilTab client={client} accent={accent} />}
+        {activeTab === 'taches' && (
           <div className="p-4">
             <ViewContainer
               contextId={`client:${client.id}`}
@@ -1163,11 +708,8 @@ function ClientDashboard({ client, onStartTask }) {
             />
           </div>
         )}
-        {activeTab === 'fil' && <FilTab client={client} accent={accent} />}
-        {activeTab === 'notes' && <NotesTab client={client} accent={accent} />}
-        {activeTab === 'hub' && <HubTab client={client} accent={accent} />}
-        {activeTab === 'sessions' && <SessionsTab client={client} accent={accent} />}
-        {activeTab === 'facturation' && <FacturationTab client={client} accent={accent} />}
+        {activeTab === 'docs' && (<><HubTab client={client} accent={accent} /><NotesTab client={client} accent={accent} /></>)}
+        {activeTab === 'factures' && <Facturation clientId={client.id} />}
       </div>
 
       <Drawer isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} title="Paramètres du client">

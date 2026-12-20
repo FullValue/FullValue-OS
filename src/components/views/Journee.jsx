@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { AlertTriangle, ChevronRight, ClipboardCheck, Mic, SlidersHorizontal } from 'lucide-react'
+import { AlertTriangle, ChevronRight, ClipboardCheck, Mic, SlidersHorizontal, Check, RotateCcw } from 'lucide-react'
 import { useStore } from '@/store/useStore'
 import { PrayerWidget } from '@/components/layout/RightSidebar'
 import GameCard from '@/components/widgets/GameCard'
@@ -13,11 +13,9 @@ import {
 } from '@/components/dashboard/DashboardCards'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import CustomizeDashboard from '@/components/dashboard/CustomizeDashboard'
-import { resolveLayout, readLayout, LAYOUT_KEY } from '@/lib/dashboardLayout'
+import EditableGrid from '@/components/dashboard/EditableGrid'
+import { readLayout, LAYOUT_KEY, EMPTY_LAYOUT } from '@/lib/dashboardLayout'
 
-// Classes écrites en entier pour que Tailwind les garde.
-const SPAN = { 3: 'lg:col-span-3', 4: 'lg:col-span-4', 5: 'lg:col-span-5', 6: 'lg:col-span-6', 7: 'lg:col-span-7', 8: 'lg:col-span-8', 12: 'lg:col-span-12' }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -68,7 +66,7 @@ export default function Journee({ onStartTask, onNavigate, timer }) {
   const [captureText, setCaptureText] = useState('')
   const [captured, setCaptured] = useState(false)
   const [layout, setLayout] = useState(readLayout)
-  const [customizing, setCustomizing] = useState(false)
+  const [editing, setEditing] = useState(false)
   function changeLayout(next) {
     setLayout(next)
     try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(next)) } catch { /* stockage plein : réglage gardé pour la session */ }
@@ -114,7 +112,6 @@ export default function Journee({ onStartTask, onNavigate, timer }) {
   const weekend = now.getDay() === 0 || now.getDay() === 6 || (now.getDay() === 5 && now.getHours() >= 14)
 
   // Cartes de la Journée, affichées dans l'ordre et la largeur choisis (panneau « Personnaliser »).
-  const cards = resolveLayout(layout)
   const blocks = {
     capture: (
       <div className="flex items-center gap-3 rounded-full bg-[var(--bg-card)] px-5 py-2.5 shadow-[var(--shadow-card)]">
@@ -165,8 +162,9 @@ export default function Journee({ onStartTask, onNavigate, timer }) {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button size="lg" variant="outline" onClick={() => onNavigate('revue')}>Revue hebdo</Button>
-          <Button size="lg" variant="ghost" onClick={() => setCustomizing(true)} aria-label="Personnaliser la Journée" title="Personnaliser la Journée">
-            <SlidersHorizontal size={16} /> <span className="hidden md:inline">Personnaliser</span>
+          <Button size="lg" variant={editing ? 'default' : 'ghost'} onClick={() => setEditing(e => !e)} aria-pressed={editing}
+            aria-label={editing ? 'Terminer la modification de la page' : 'Modifier la page'} title="Déplacer, élargir, masquer les blocs">
+            {editing ? <><Check size={16} /> Terminé</> : <><SlidersHorizontal size={16} /> <span className="hidden md:inline">Modifier la page</span></>}
           </Button>
         </div>
       </div>
@@ -195,13 +193,15 @@ export default function Journee({ onStartTask, onNavigate, timer }) {
         </button>
       )}
 
-      <div className="grid grid-flow-row-dense grid-cols-1 gap-5 lg:grid-cols-12">
-        {cards.filter(c => !c.hidden).map(c => (
-          <div key={c.id} className={`min-w-0 ${SPAN[c.span] || SPAN[12]}`}>{blocks[c.id]}</div>
-        ))}
-      </div>
+      {editing && (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-[var(--bg-sidebar)] px-4 py-3 text-sm text-[var(--text-secondary)]">
+          <span className="flex-1">Glisse un bloc par sa poignée pour le déplacer, tire la barre à sa droite pour l'élargir. Chaque ligne se remplit toute seule.</span>
+          <Button size="sm" variant="ghost" onClick={() => changeLayout(EMPTY_LAYOUT)}><RotateCcw size={13} /> Disposition d'origine</Button>
+          <Button size="sm" onClick={() => setEditing(false)}><Check size={13} /> Terminé</Button>
+        </div>
+      )}
 
-      <CustomizeDashboard open={customizing} onClose={() => setCustomizing(false)} layout={layout} onChange={changeLayout} />
+      <EditableGrid layout={layout} onChange={changeLayout} blocks={blocks} editing={editing} />
     </div>
   )
 }

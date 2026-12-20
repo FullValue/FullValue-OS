@@ -19,7 +19,10 @@ export const DASHBOARD_CARDS = [
   { id: 'priorities', label: 'Priorités', span: 12 },
 ]
 
-export const WIDTHS = { 4: 'Étroite', 6: 'Moitié', 8: 'Large', 12: 'Pleine largeur' }
+// Largeur en colonnes d'une grille de 12 (écran large). Sur téléphone, les cartes s'empilent.
+export const MIN_SPAN = 3
+export const MAX_SPAN = 12
+const validSpan = w => Number.isInteger(w) && w >= MIN_SPAN && w <= MAX_SPAN
 
 export const LAYOUT_KEY = 'cockpit:journee-layout'
 export const EMPTY_LAYOUT = { order: [], hidden: [], shown: [], widths: {} }
@@ -39,8 +42,41 @@ export function resolveLayout(layout = EMPTY_LAYOUT) {
   return order.map(id => {
     const card = DASHBOARD_CARDS.find(c => c.id === id)
     const w = Number(layout.widths?.[id])
-    return { ...card, span: WIDTHS[w] ? w : card.span, defaultSpan: card.span, hidden: hidden.has(id) || (!!card.hidden && !shown.has(id)) }
+    return { ...card, span: validSpan(w) ? w : card.span, defaultSpan: card.span, hidden: hidden.has(id) || (!!card.hidden && !shown.has(id)) }
   })
+}
+
+// Range les cartes visibles en lignes dans l'ordre choisi ; la dernière carte de chaque ligne
+// s'élargit pour occuper la place restante, sans trou. « fill » est la largeur affichée.
+export function packRows(cards) {
+  const out = []
+  let row = []
+  let used = 0
+  const close = () => {
+    if (row.length) row[row.length - 1].fill += MAX_SPAN - used
+    row = []
+    used = 0
+  }
+  for (const c of cards) {
+    if (c.hidden) continue
+    if (used + c.span > MAX_SPAN) close()
+    const item = { ...c, fill: c.span }
+    row.push(item)
+    out.push(item)
+    used += c.span
+  }
+  close()
+  return out
+}
+
+// Déplace une carte à la place d'une autre (glisser-déposer).
+export function placeCard(layout, id, overId) {
+  const order = resolveLayout(layout).map(c => c.id)
+  const from = order.indexOf(id)
+  const to = order.indexOf(overId)
+  if (from < 0 || to < 0 || from === to) return layout
+  order.splice(to, 0, order.splice(from, 1)[0])
+  return { ...layout, order }
 }
 
 export function moveCard(layout, id, delta) {
@@ -62,7 +98,8 @@ export function toggleCard(layout, id) {
 
 export function setWidth(layout, id, width) {
   const widths = { ...(layout.widths || {}) }
-  if (WIDTHS[width]) widths[id] = Number(width)
+  const w = Number(width)
+  if (width !== '' && width != null && validSpan(w)) widths[id] = w
   else delete widths[id]
   return { ...layout, widths }
 }

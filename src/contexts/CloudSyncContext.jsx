@@ -12,7 +12,7 @@ const PUSH_DELAY = 1200
 const BEFORE_SYNC_KEY = 'cockpit_state_before_sync'
 const CLIENT_ID = Math.random().toString(36).slice(2, 10)
 
-const CloudSyncContext = createContext({ status: 'local', lastSyncedAt: null, error: null })
+const CloudSyncContext = createContext({ status: 'local', lastSyncedAt: null, error: null, ready: true })
 
 function metaKey(userId) {
   return `cockpit:sync-meta:${userId}`
@@ -31,6 +31,9 @@ export function CloudSyncProvider({ children }) {
   const [status, setStatus] = useState(userId ? 'connecting' : 'local')
   const [lastSyncedAt, setLastSyncedAt] = useState(null)
   const [error, setError] = useState(null)
+  // Première lecture du compte terminée (réussie ou non) : avant, l'état local peut être en retard
+  // sur un autre appareil, et rien ne doit être demandé à l'utilisateur sur cette base.
+  const [doneFor, setDoneFor] = useState(null)
 
   const readyRef = useRef(false)       // la synchro initiale est faite : on peut envoyer
   const skipNextRef = useRef(false)    // le prochain changement de state vient du serveur
@@ -73,6 +76,7 @@ export function CloudSyncProvider({ children }) {
     ;(async () => {
       const { data: remote, error: err } = await supabase.from('user_state').select('state, updated_at, client_id').eq('user_id', userId).maybeSingle()
       if (cancelled) return
+      setDoneFor(userId)
       if (err) {
         setStatus('offline')
         setError(err.message.includes('user_state') ? "La table user_state n'existe pas : exécute la migration 006." : err.message)
@@ -145,7 +149,7 @@ export function CloudSyncProvider({ children }) {
   }, [userId])
 
   return (
-    <CloudSyncContext.Provider value={{ status: userId ? status : 'local', lastSyncedAt, error, syncNow: () => push(userId) }}>
+    <CloudSyncContext.Provider value={{ status: userId ? status : 'local', lastSyncedAt, error, ready: !userId || doneFor === userId, syncNow: () => push(userId) }}>
       {children}
     </CloudSyncContext.Provider>
   )

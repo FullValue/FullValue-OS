@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback, lazy, Suspense } from 'react'
+import { useState, useRef, useEffect, useCallback, Suspense } from 'react'
 import { StoreProvider } from '@/store/useStore'
 import { AuthProvider, useAuth } from '@/contexts/AuthContext'
 import FloatingNavbar, { SIDEBAR_WIDTH, RAIL_WIDTH } from '@/components/layout/FloatingNavbar'
@@ -35,37 +35,39 @@ import CheckEmailPage from '@/components/auth/CheckEmailPage'
 import UpdatePasswordPage from '@/components/auth/UpdatePasswordPage'
 import { CloudSyncProvider } from '@/contexts/CloudSyncContext'
 import Journee from '@/components/views/Journee'
-import Projets from '@/components/views/Projets'
-import ProjetPage from '@/components/views/ProjetPage'
-import Taches from '@/components/views/Taches'
-import Sessions from '@/components/views/Sessions'
-import Inbox from '@/components/views/Inbox'
-import Calendrier from '@/components/views/Calendrier'
-import RendezVous from '@/components/views/RendezVous'
 import AppointmentReminders from '@/components/AppointmentReminders'
-import HubRessources from '@/components/views/HubRessources'
-import Formation from '@/components/views/Formation'
-import ClientSpace from '@/components/views/ClientSpace'
-import MigratePage from '@/components/views/MigratePage'
-import ImportPage from '@/components/views/ImportPage'
-import RevueHebdo from '@/components/views/RevueHebdo'
-import Donnees from '@/components/views/Donnees'
-import Integrations from '@/components/views/Integrations'
-import Habitudes from '@/components/views/Habitudes'
-import Objectifs from '@/components/views/Objectifs'
-import Pipeline from '@/components/views/Pipeline'
-import Facturation from '@/components/views/Facturation'
-import Trophees from '@/components/views/Trophees'
-import StudioCreatif from '@/components/views/StudioCreatif'
-import EtsySourcing from '@/components/views/EtsySourcing'
-import Agents from '@/components/views/Agents'
 import AgentNotifications from '@/components/AgentNotifications'
 import AssistantDock from '@/components/assistant/AssistantDock'
 import { timerClock } from '@/lib/timerClock'
+import { lazyPage } from '@/lib/lazyPage'
 
 // three.js est lourd : la page 3D vit dans son propre chunk.
-const OpenSpace = lazy(() => import('@/components/views/OpenSpace'))
-const Ascension = lazy(() => import('@/components/views/Ascension'))
+// Pages chargées à la demande : seule la Journée part dans le fichier principal.
+const Projets = lazyPage(() => import('@/components/views/Projets'))
+const ProjetPage = lazyPage(() => import('@/components/views/ProjetPage'))
+const Taches = lazyPage(() => import('@/components/views/Taches'))
+const Sessions = lazyPage(() => import('@/components/views/Sessions'))
+const Inbox = lazyPage(() => import('@/components/views/Inbox'))
+const Calendrier = lazyPage(() => import('@/components/views/Calendrier'))
+const RendezVous = lazyPage(() => import('@/components/views/RendezVous'))
+const HubRessources = lazyPage(() => import('@/components/views/HubRessources'))
+const Formation = lazyPage(() => import('@/components/views/Formation'))
+const ClientSpace = lazyPage(() => import('@/components/views/ClientSpace'))
+const MigratePage = lazyPage(() => import('@/components/views/MigratePage'))
+const ImportPage = lazyPage(() => import('@/components/views/ImportPage'))
+const RevueHebdo = lazyPage(() => import('@/components/views/RevueHebdo'))
+const Donnees = lazyPage(() => import('@/components/views/Donnees'))
+const Integrations = lazyPage(() => import('@/components/views/Integrations'))
+const Habitudes = lazyPage(() => import('@/components/views/Habitudes'))
+const Objectifs = lazyPage(() => import('@/components/views/Objectifs'))
+const Pipeline = lazyPage(() => import('@/components/views/Pipeline'))
+const Facturation = lazyPage(() => import('@/components/views/Facturation'))
+const Trophees = lazyPage(() => import('@/components/views/Trophees'))
+const StudioCreatif = lazyPage(() => import('@/components/views/StudioCreatif'))
+const EtsySourcing = lazyPage(() => import('@/components/views/EtsySourcing'))
+const Agents = lazyPage(() => import('@/components/views/Agents'))
+const OpenSpace = lazyPage(() => import('@/components/views/OpenSpace'))
+const Ascension = lazyPage(() => import('@/components/views/Ascension'))
 
 const TIMER_KEY = 'cockpit_timer'
 const POMO_KEY = 'cockpit:pomodoro'
@@ -125,6 +127,8 @@ function AuthGate() {
     </StoreProvider>
   )
 }
+
+const PAGE_LOADING = <p className="py-20 text-center text-sm text-[var(--text-tertiary)]">Chargement…</p>
 
 function AppInner() {
   const { state, dispatch } = useStore()
@@ -365,7 +369,7 @@ function AppInner() {
       return <ProjetPage projectId={projectPageMatch} onNavigate={setActivePage} onStartTask={quickStart} />
     }
     switch (activePage) {
-      case 'journee':    return <Journee onStartTask={quickStart} onNavigate={setActivePage} onOpenPalette={() => setCmdOpen(true)} timer={timer} />
+      case 'journee':    return <Journee onStartTask={quickStart} onNavigate={setActivePage} timer={timer} />
       case 'inbox':      return <Inbox onNavigate={setActivePage} />
       case 'calendrier': return <Calendrier />
       case 'rendez-vous': return <RendezVous />
@@ -405,7 +409,7 @@ function AppInner() {
           <Ascension onNavigate={setActivePage} timer={timer} />
         </Suspense>
       )
-      default:               return <Journee onStartTask={quickStart} onNavigate={setActivePage} onOpenPalette={() => setCmdOpen(true)} timer={timer} />
+      default:               return <Journee onStartTask={quickStart} onNavigate={setActivePage} timer={timer} />
     }
   }
 
@@ -450,7 +454,7 @@ function AppInner() {
       {isImmersive && !isMobile ? (
         // Open space en plein écran : rail d'icônes à gauche, la scène occupe tout le reste.
         <main className="fixed inset-y-0 right-0 animate-fadeIn" style={{ left: RAIL_WIDTH - 12 }}>
-          <ErrorBoundary resetKey={activePage}>{renderPage()}</ErrorBoundary>
+          <ErrorBoundary resetKey={activePage}><Suspense fallback={PAGE_LOADING}>{renderPage()}</Suspense></ErrorBoundary>
         </main>
       ) : (
         <main
@@ -464,7 +468,7 @@ function AppInner() {
           <TopBar onOpenPalette={() => setCmdOpen(true)} onNavigate={setActivePage} timer={timer} />
           <PriorityStrip onStartTask={quickStart} onOpenPalette={() => setCmdOpen(true)} onNavigate={setActivePage} />
           <div key={isMobile ? activePage : undefined} className="mobile-page-in mx-auto animate-fadeIn px-0 sm:px-2" style={{ maxWidth: isMobile || isImmersive ? '100%' : (isJournee ? 1440 : 1100) }}>
-            <ErrorBoundary resetKey={activePage}>{renderPage()}</ErrorBoundary>
+            <ErrorBoundary resetKey={activePage}><Suspense fallback={PAGE_LOADING}>{renderPage()}</Suspense></ErrorBoundary>
           </div>
         </main>
       )}

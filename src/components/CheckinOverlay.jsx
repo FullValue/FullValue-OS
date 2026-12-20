@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Clock, X } from 'lucide-react'
 import { useStore } from '@/store/useStore'
+import { useCloudSync } from '@/contexts/CloudSyncContext'
 import { localDateStr } from '@/lib/backup'
 import { pendingPrayers, PRAYERS, PRAYER_XP } from '@/lib/prayers'
 import { doneOn, isDue } from '@/lib/habits'
@@ -34,6 +35,8 @@ function BigButton({ children, onClick, tone = 'primary' }) {
 
 export default function CheckinOverlay() {
   const { state, dispatch } = useStore()
+  // Attend la première synchro : une prière notée sur le téléphone ou par Muse ne doit pas être redemandée.
+  const { ready } = useCloudSync()
   const [now, setNow] = useState(() => new Date())
   const [snoozes, setSnoozes] = useState(readSnoozes)
   const shownRef = useRef(new Set())
@@ -57,7 +60,7 @@ export default function CheckinOverlay() {
       && nowMin >= toMin(h.time) && !snoozed(`habit:${h.id}`))
   }, [state, now, snoozes]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const current = prayers.length ? { kind: 'prayers', key: `prayers:${prayers.map(p => p.id).join(',')}` } : habit ? { kind: 'habit', key: `habit:${habit.id}` } : null
+  const current = !ready ? null : prayers.length ? { kind: 'prayers', key: `prayers:${prayers.map(p => p.id).join(',')}` } : habit ? { kind: 'habit', key: `habit:${habit.id}` } : null
 
   // Petit son à l'apparition d'un nouveau check-in.
   useEffect(() => {

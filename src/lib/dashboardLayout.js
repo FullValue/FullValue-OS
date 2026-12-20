@@ -9,8 +9,9 @@ export const DASHBOARD_CARDS = [
   { id: 'reminders', label: 'Rappels', span: 3 },
   { id: 'poles', label: 'Pôles', span: 4 },
   { id: 'clients', label: 'Clients', span: 5 },
-  { id: 'progress', label: 'Progression de la semaine', span: 3 },
-  { id: 'chrono', label: 'Chrono', span: 4 },
+  // Masquées par défaut : elles répètent « Chiffres clés » et le chrono de la barre du haut.
+  { id: 'progress', label: 'Progression de la semaine', span: 3, hidden: true },
+  { id: 'chrono', label: 'Chrono', span: 4, hidden: true },
   { id: 'game', label: 'Niveau et quêtes', span: 7 },
   { id: 'boss', label: 'Boss de la semaine', span: 5 },
   { id: 'habits', label: 'Routines du jour', span: 5 },
@@ -21,7 +22,7 @@ export const DASHBOARD_CARDS = [
 export const WIDTHS = { 4: 'Étroite', 6: 'Moitié', 8: 'Large', 12: 'Pleine largeur' }
 
 export const LAYOUT_KEY = 'cockpit:journee-layout'
-export const EMPTY_LAYOUT = { order: [], hidden: [], widths: {} }
+export const EMPTY_LAYOUT = { order: [], hidden: [], shown: [], widths: {} }
 
 const KNOWN = new Set(DASHBOARD_CARDS.map(c => c.id))
 
@@ -34,10 +35,11 @@ export function resolveLayout(layout = EMPTY_LAYOUT) {
     order.splice(prev ? order.indexOf(prev.id) + 1 : 0, 0, c.id)
   })
   const hidden = new Set(layout.hidden || [])
+  const shown = new Set(layout.shown || [])
   return order.map(id => {
     const card = DASHBOARD_CARDS.find(c => c.id === id)
     const w = Number(layout.widths?.[id])
-    return { ...card, span: WIDTHS[w] ? w : card.span, defaultSpan: card.span, hidden: hidden.has(id) }
+    return { ...card, span: WIDTHS[w] ? w : card.span, defaultSpan: card.span, hidden: hidden.has(id) || (!!card.hidden && !shown.has(id)) }
   })
 }
 
@@ -52,9 +54,10 @@ export function moveCard(layout, id, delta) {
 
 export function toggleCard(layout, id) {
   const hidden = new Set(layout.hidden || [])
-  if (hidden.has(id)) hidden.delete(id)
-  else hidden.add(id)
-  return { ...layout, hidden: [...hidden] }
+  const shown = new Set(layout.shown || [])
+  const isHidden = resolveLayout(layout).find(c => c.id === id)?.hidden
+  if (isHidden) { hidden.delete(id); shown.add(id) } else { hidden.add(id); shown.delete(id) }
+  return { ...layout, hidden: [...hidden], shown: [...shown] }
 }
 
 export function setWidth(layout, id, width) {

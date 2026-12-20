@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { AlertTriangle, ChevronRight, ClipboardCheck, Plus, Mic, SlidersHorizontal } from 'lucide-react'
+import { AlertTriangle, ChevronRight, ClipboardCheck, Mic, SlidersHorizontal } from 'lucide-react'
 import { useStore } from '@/store/useStore'
 import { PrayerWidget } from '@/components/layout/RightSidebar'
 import GameCard from '@/components/widgets/GameCard'
@@ -62,7 +62,7 @@ function getWeekStart() {
 
 // ── Tableau de bord ──────────────────────────────────────────────────────────
 
-export default function Journee({ onStartTask, onNavigate, onOpenPalette, timer }) {
+export default function Journee({ onStartTask, onNavigate, timer }) {
   const { state, dispatch } = useStore()
   const [now, setNow] = useState(new Date())
   const [captureText, setCaptureText] = useState('')
@@ -139,7 +139,7 @@ export default function Journee({ onStartTask, onNavigate, onOpenPalette, timer 
     next: <NextActionCard tasks={state.tasks} projects={state.projects} dispatch={dispatch} onStartTask={onStartTask} />,
     stats: <StatCards state={state} onNavigate={onNavigate} />,
     focus: <FocusChart state={state} />,
-    reminders: <RemindersCard state={state} nextPrayer={nextPrayer} onNavigate={onNavigate} />,
+    reminders: <RemindersCard state={state} onNavigate={onNavigate} />,
     poles: <PolesCard state={state} onNavigate={onNavigate} />,
     clients: <ClientsCard state={state} onNavigate={onNavigate} />,
     progress: <ProgressGauge state={state} />,
@@ -164,7 +164,6 @@ export default function Journee({ onStartTask, onNavigate, onOpenPalette, timer 
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button size="lg" onClick={onOpenPalette}><Plus size={16} /> Nouvelle tâche</Button>
           <Button size="lg" variant="outline" onClick={() => onNavigate('revue')}>Revue hebdo</Button>
           <Button size="lg" variant="ghost" onClick={() => setCustomizing(true)} aria-label="Personnaliser la Journée" title="Personnaliser la Journée">
             <SlidersHorizontal size={16} /> <span className="hidden md:inline">Personnaliser</span>

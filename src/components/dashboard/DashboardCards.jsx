@@ -136,7 +136,7 @@ function hhmm(min) {
   return `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
 }
 
-export function RemindersCard({ state, nextPrayer, onNavigate }) {
+export function RemindersCard({ state, onNavigate }) {
   const [now] = useState(() => new Date())
   const today = localDateStr(now)
   const tomorrow = localDateStr(new Date(now.getTime() + DAY))
@@ -166,14 +166,10 @@ export function RemindersCard({ state, nextPrayer, onNavigate }) {
         </>
       ) : (
         <>
-          <p className="text-[24px] font-semibold leading-tight tracking-tight text-[var(--brand-700)]">
-            {nextPrayer ? `${nextPrayer.label} à ${hhmm(nextPrayer.startMin)}` : 'Aucun rendez-vous'}
-          </p>
-          <p className="mt-2 text-sm text-[var(--text-tertiary)]">
-            {nextPrayer ? `Prochaine prière, dans ${nextPrayer.until}. Aucun rendez-vous prévu d'ici demain.` : "Rien de prévu d'ici demain."}
-          </p>
-          <Button size="lg" className="mt-auto w-full" onClick={() => onNavigate('sessions')}>
-            <Play size={16} /> Lancer un focus
+          <p className="text-[24px] font-semibold leading-tight tracking-tight text-[var(--brand-700)]">Rien de prévu</p>
+          <p className="mt-2 text-sm text-[var(--text-tertiary)]">Aucun rendez-vous d'ici demain.</p>
+          <Button size="lg" variant="outline" className="mt-auto w-full" onClick={() => onNavigate('rendez-vous')}>
+            <Plus size={16} /> Ajouter un rendez-vous
           </Button>
         </>
       )}

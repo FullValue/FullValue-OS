@@ -4,6 +4,7 @@ import { resolveLayout, moveCard, toggleCard, setWidth, DASHBOARD_CARDS, EMPTY_L
 
 test('disposition par défaut : toutes les cartes, dans l’ordre d’origine', () => {
   assert.deepEqual(resolveLayout(EMPTY_LAYOUT).map(c => c.id), DASHBOARD_CARDS.map(c => c.id))
+  assert.deepEqual(resolveLayout(EMPTY_LAYOUT).filter(c => c.hidden).map(c => c.id), ['progress', 'chrono'])
 })
 
 test('masquer, déplacer, élargir, et ignorer les ids inconnus', () => {
@@ -23,4 +24,12 @@ test('une carte absente de l’ordre enregistré reprend sa place par défaut', 
   const order = DASHBOARD_CARDS.map(c => c.id).filter(id => id !== 'chrono')
   const ids = resolveLayout({ order }).map(c => c.id)
   assert.equal(ids.indexOf('chrono'), ids.indexOf('progress') + 1)
+})
+
+test('cartes masquées par défaut (chrono, progression) : réactivables', () => {
+  const def = resolveLayout(EMPTY_LAYOUT)
+  assert.equal(def.find(c => c.id === 'chrono').hidden, true)
+  const l = toggleCard(EMPTY_LAYOUT, 'chrono')
+  assert.equal(resolveLayout(l).find(c => c.id === 'chrono').hidden, false)
+  assert.equal(resolveLayout(toggleCard(l, 'chrono')).find(c => c.id === 'chrono').hidden, true)
 })

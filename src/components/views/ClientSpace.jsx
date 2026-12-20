@@ -2,13 +2,15 @@ import { localDateStr } from '@/lib/backup'
 import { accentText } from '@/lib/colors'
 import { useState, useRef, useEffect } from 'react'
 import {
-  Plus, Settings, Kanban, FileText, Paperclip,
+  Plus, Kanban, FileText, Paperclip,
   Receipt, Trash2, Archive, Check, X, ExternalLink,
-  Zap, Play, CalendarDays, MessagesSquare,
+  Zap, Play, CalendarDays, MessagesSquare, Pencil, ArchiveRestore,
 } from 'lucide-react'
 import ClientLinks from '@/components/clients/ClientLinks'
 import { FilTab, ContactsEditor, NextActionCard } from '@/components/clients/ClientCrm'
-import { cleanContacts, lastContactAt } from '@/lib/crm'
+import { cleanContacts, lastContactAt, CLIENT_COLORS } from '@/lib/crm'
+import ColorPicker from '@/components/clients/ColorPicker'
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
 import { displayStatus, eur, kindOf, totals } from '@/lib/billing'
 import Facturation from '@/components/views/Facturation'
 import { useStore } from '@/store/useStore'
@@ -32,11 +34,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { toast, toastUndo } from '@/lib/toast'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-
-const ACCENT_COLORS = [
-  '#8B7CFF', '#A8E6BD', '#FFD66B', '#FFB088',
-  '#F87171', '#FFC1E0', '#A8D4F0', '#7DD3D8',
-]
 
 const STATUS_LABELS = {
   prospect: { label: 'Prospect', color: '#A8D4F0' },
@@ -495,7 +492,7 @@ function ClientForm({ initial = {}, onSubmit, onClose }) {
   const [activityType, setActivityType] = useState(initial.activityType || '')
   const [status, setStatus] = useState(initial.status || 'active')
   const [startDate, setStartDate] = useState(initial.startDate || '')
-  const [accentColor, setAccentColor] = useState(initial.accentColor || ACCENT_COLORS[0])
+  const [accentColor, setAccentColor] = useState(initial.accentColor || CLIENT_COLORS[0])
   const [contacts, setContacts] = useState(initial.contacts || [])
 
   function handleSubmit(e) {
@@ -545,12 +542,8 @@ function ClientForm({ initial = {}, onSubmit, onClose }) {
         <Input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} />
       </div>
       <div>
-        <Label className="mb-2">Couleur d'accent</Label>
-        <div className="flex gap-2 flex-wrap">
-          {ACCENT_COLORS.map(c => (
-            <Button key={c} type="button" variant="ghost" size="icon-sm" onClick={() => setAccentColor(c)} aria-label={`Choisir la couleur ${c}`} className="h-7 w-7 rounded-full p-0 transition-all active:scale-[0.98]" style={{ background: c, outline: accentColor === c ? `2px solid ${c}` : 'none', outlineOffset: '2px', opacity: accentColor === c ? 1 : 0.5 }} />
-          ))}
-        </div>
+        <Label className="mb-2">Couleur</Label>
+        <ColorPicker value={accentColor} onChange={setAccentColor} />
       </div>
       <div className="flex gap-3 pt-2">
         <Button type="submit" className="flex-1 h-11">
@@ -567,6 +560,15 @@ function ClientForm({ initial = {}, onSubmit, onClose }) {
 function ClientSettingsDrawer({ client, onClose }) {
   const { state, dispatch } = useStore()
   const [confirmDelete, setConfirmDelete] = useState(false)
+
+  const linked = ['clientNotes', 'clientDocuments', 'clientInvoices', 'appointments', 'clientInteractions']
+    .reduce((n, k) => n + (state[k] || []).filter(x => x.clientId === client.id).length, 0)
+
+  function restoreClient() {
+    dispatch({ type: 'UPDATE_CLIENT', payload: { id: client.id, status: 'active' } })
+    onClose()
+    toast.success('Client désarchivé')
+  }
 
   function archiveClient() {
     dispatch({ type: 'ARCHIVE_CLIENT', payload: client.id })
@@ -596,14 +598,24 @@ function ClientSettingsDrawer({ client, onClose }) {
         onSubmit={data => { dispatch({ type: 'UPDATE_CLIENT', payload: { id: client.id, ...data } }); onClose(); toast.success('Client mis à jour') }}
       />
       <div className="pt-4 flex flex-col gap-2" style={{ borderTop: '1px solid var(--c-border)' }}>
-        <Button variant="subtle" onClick={archiveClient} className="w-full justify-start px-4 h-10">
-          <Archive size={14} /> Archiver ce client
-        </Button>
+        {client.status === 'archived' ? (
+          <Button variant="subtle" onClick={restoreClient} className="w-full justify-start px-4 h-10">
+            <ArchiveRestore size={14} /> Désarchiver ce client
+          </Button>
+        ) : (
+          <Button variant="subtle" onClick={archiveClient} className="w-full justify-start px-4 h-10">
+            <Archive size={14} /> Archiver ce client
+          </Button>
+        )}
         {confirmDelete ? (
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-[var(--text-tertiary)] flex-1">Supprimer définitivement ?</span>
-            <Button variant="danger" size="sm" onClick={deleteClient}>Confirmer</Button>
-            <Button variant="ghost" size="icon-sm" onClick={() => setConfirmDelete(false)} className="text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]"><X size={14} /></Button>
+          <div className="space-y-2 rounded-xl p-3" style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.25)' }}>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Supprimer « {client.name} » avec {linked} élément{linked > 1 ? 's' : ''} lié{linked > 1 ? 's' : ''} (notes, documents, factures, rendez-vous, échanges) ? Ses tâches restent, sans client. Tu pourras annuler quelques secondes.
+            </p>
+            <div className="flex gap-2">
+              <Button variant="danger" size="sm" onClick={deleteClient}>Supprimer</Button>
+              <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(false)}>Annuler</Button>
+            </div>
           </div>
         ) : (
           <Button variant="danger" onClick={() => setConfirmDelete(true)} className="w-full justify-start px-4 h-10">
@@ -645,9 +657,19 @@ function ClientDashboard({ client, onStartTask }) {
       {/* Client header */}
       <div className="px-4 pt-4 pb-0 max-w-5xl mx-auto w-full">
         <div className="rounded-2xl p-4 mb-4 flex items-start gap-4" style={{ background: accent + '0D', border: `1px solid ${accent}20` }}>
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center text-lg font-bold flex-shrink-0" style={{ background: accent + '25', color: accentText(accent) }}>
-            {(client.shortName || client.name).charAt(0).toUpperCase()}
-          </div>
+          <Popover>
+            <PopoverTrigger asChild>
+              <button type="button" title="Changer la couleur" aria-label={`Changer la couleur de ${client.name}`}
+                className="w-10 h-10 rounded-xl flex items-center justify-center text-lg font-bold flex-shrink-0 transition-transform hover:scale-105"
+                style={{ background: accent + '25', color: accentText(accent) }}>
+                {(client.shortName || client.name).charAt(0).toUpperCase()}
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-auto max-w-[260px] space-y-2 bg-[var(--bg-card)]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-tertiary)]">Couleur du client</p>
+              <ColorPicker value={accent} onChange={c => dispatch({ type: 'UPDATE_CLIENT', payload: { id: client.id, accentColor: c } })} />
+            </PopoverContent>
+          </Popover>
           <div className="flex-1 min-w-0">
             <h2 className="text-lg font-semibold leading-tight" style={{ color: accentText(accent) }}>{client.name}</h2>
             <div className="flex items-center gap-2 mt-0.5 flex-wrap">
@@ -667,8 +689,8 @@ function ClientDashboard({ client, onStartTask }) {
               <Zap size={12} strokeWidth={2} />
               Import
             </Button>
-            <Button variant="ghost" size="icon" onClick={() => setSettingsOpen(true)} className="text-[var(--text-tertiary)] hover:text-[var(--text-primary)]">
-              <Settings size={14} />
+            <Button variant="ghost" size="sm" onClick={() => setSettingsOpen(true)} className="rounded-xl px-2.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]" aria-label="Modifier ou supprimer le client">
+              <Pencil size={12} /> <span className="hidden sm:inline">Modifier</span>
             </Button>
           </div>
         </div>
@@ -712,7 +734,7 @@ function ClientDashboard({ client, onStartTask }) {
         {activeTab === 'factures' && <Facturation clientId={client.id} />}
       </div>
 
-      <Drawer isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} title="Paramètres du client">
+      <Drawer isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} title="Modifier le client">
         <ClientSettingsDrawer client={client} onClose={() => setSettingsOpen(false)} />
       </Drawer>
 

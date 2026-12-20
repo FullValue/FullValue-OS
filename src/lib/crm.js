@@ -1,6 +1,12 @@
 // CRM : contacts des fiches clients, fil d'échanges et relances. Logique pure, partagée entre l'app
 // (fiche client, bandeau « À traiter ») et le serveur MCP (trouver_client, enregistrer_echange, brief).
 
+// Palette proposée pour les fiches clients (une couleur libre reste possible).
+export const CLIENT_COLORS = [
+  '#8B7CFF', '#3B6FF0', '#A8D4F0', '#7DD3D8', '#A8E6BD', '#34C77B',
+  '#FFD66B', '#FFB088', '#F87171', '#FFC1E0', '#C084FC', '#94A3B8',
+]
+
 export const INTERACTION_KINDS = {
   message: { label: 'Message', emoji: '💬' },
   appel: { label: 'Appel', emoji: '📞' },

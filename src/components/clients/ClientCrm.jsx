@@ -126,7 +126,7 @@ function fmt(at) {
     + (at.length > 10 ? ` · ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : '')
 }
 
-export function FilTab({ client, accent }) {
+export function FilTab({ client }) {
   const { state, dispatch } = useStore()
   const [open, setOpen] = useState(false)
   const [kind, setKind] = useState('message')
@@ -160,7 +160,6 @@ export function FilTab({ client, accent }) {
 
   return (
     <div className="space-y-3 p-4">
-      <NextActionCard key={`${client.id}:${client.nextAction}:${client.nextActionDate}`} client={client} accent={accent} />
       <ContactChips client={client} />
 
       <div className="flex items-center justify-between pt-1">

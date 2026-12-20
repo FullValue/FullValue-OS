@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Progress } from '@/components/ui/progress'
 import QuestItem from '@/components/widgets/QuestItem'
+import { openClient } from '@/lib/openClient'
 
 const SECTION = 'mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-tertiary)]'
 
@@ -78,7 +79,7 @@ function Body({ entity, state, game, onNavigate }) {
             <Stat value={unpaid.length} label="factures non payées" />
           </div>
           <div><p className={SECTION}>Tâches</p><TaskList tasks={open} /></div>
-          <Button size="sm" className="w-full" onClick={() => onNavigate('ulycom_clients')}>Ouvrir l'espace clients <ArrowRight size={13} /></Button>
+          <Button size="sm" className="w-full" onClick={() => openClient(client.id, onNavigate)}>Ouvrir la fiche <ArrowRight size={13} /></Button>
           <RequestButton />
         </>
       )

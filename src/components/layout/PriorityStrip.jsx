@@ -7,6 +7,7 @@ import { needsHuman, MISSION_STATUS } from '@/lib/missions'
 import { topTasks, URGENCY_LABEL, URGENCY_COLOR, initials, timeAgo } from '@/lib/priorities'
 import { toast } from '@/lib/toast'
 import { clientFollowUps } from '@/lib/crm'
+import { openClient } from '@/lib/openClient'
 import { localDateStr } from '@/lib/backup'
 import { Popover, PopoverTrigger, PopoverContent, PopoverClose } from '@/components/ui/popover'
 import { Button } from '@/components/ui/button'
@@ -150,11 +151,6 @@ export default function PriorityStrip({ onStartTask, onOpenPalette, onNavigate }
   const decisions = needsHuman(state.agentMissions)
   const followUps = clientFollowUps(state.clients, state.clientInteractions, localDateStr()).slice(0, 5)
   const total = tasks.length + mails.length + decisions.length + followUps.length
-  const openClient = id => {
-    sessionStorage.setItem('cockpit:open-client', id)
-    window.dispatchEvent(new CustomEvent('cockpit:open-client', { detail: id }))
-    onNavigate('ulycom_clients')
-  }
 
   return (
     <section className="mb-5 flex items-center gap-4 overflow-hidden rounded-[26px] bg-[var(--bg-sidebar)] px-4 py-3">
@@ -164,7 +160,7 @@ export default function PriorityStrip({ onStartTask, onOpenPalette, onNavigate }
       </div>
       <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-3 overflow-x-auto overflow-y-hidden px-1 py-2 [mask-image:linear-gradient(to_right,#000_calc(100%-28px),transparent)]">
         {decisions.length > 0 && <AgentBubble missions={decisions} onOpen={() => onNavigate('agents')} />}
-        {followUps.map(f => <ClientBubble key={f.client.id} followUp={f} onOpen={() => openClient(f.client.id)} />)}
+        {followUps.map(f => <ClientBubble key={f.client.id} followUp={f} onOpen={() => openClient(f.client.id, onNavigate)} />)}
         {(decisions.length > 0 || followUps.length > 0) && tasks.length > 0 && <span className="h-8 w-px shrink-0 bg-[var(--border-medium)]" />}
         {tasks.map(({ task, level }) => (
           <TaskBubble key={task.id} task={task} level={level} project={projectsById[task.projectId]} onStartTask={onStartTask} />

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { ArrowUpRight, Plus, CalendarDays, Play, Pause, Square, Video } from 'lucide-react'
 import { localDateStr } from '@/lib/backup'
 import { initials } from '@/lib/priorities'
+import { openClient } from '@/lib/openClient'
 import { northStarOf } from '@/lib/goals'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -238,7 +239,9 @@ export function ClientsCard({ state, onNavigate }) {
             const task = state.tasks.find(t => t.clientId === c.id && t.status !== 'done')
             const [label, bg, fg] = CLIENT_STATUS[c.status] || CLIENT_STATUS.active
             return (
-              <li key={c.id} className="flex items-center gap-3">
+              <li key={c.id}>
+                <button type="button" onClick={() => openClient(c.id, onNavigate)} aria-label={`Ouvrir la fiche ${c.name}`}
+                  className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-xl px-2 py-1 text-left transition-colors hover:bg-[rgba(var(--ink),0.04)]">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold" style={{ background: `${c.accentColor || '#3b6ff0'}33`, color: 'var(--text-primary)' }}>{initials(c.name)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-[var(--text-primary)]">{c.name}</span>
@@ -247,6 +250,7 @@ export function ClientsCard({ state, onNavigate }) {
                   </span>
                 </span>
                 <span className="shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium" style={{ background: bg, color: fg }}>{label}</span>
+                </button>
               </li>
             )
           })}

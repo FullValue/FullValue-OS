@@ -4,6 +4,7 @@ import { ArrowUpRight, Plus, CalendarDays, Play, Pause, Square, Video } from 'lu
 import { localDateStr } from '@/lib/backup'
 import { initials } from '@/lib/priorities'
 import { openClient } from '@/lib/openClient'
+import { useTimerElapsed } from '@/lib/timerClock'
 import { northStarOf } from '@/lib/goals'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -326,6 +327,7 @@ export function ProgressGauge({ state }) {
 // ── Chrono (carte vert foncé) ────────────────────────────────────────────────
 
 export function TimeTrackerCard({ timer, state }) {
+  const elapsed = useTimerElapsed()
   const fmt = s => [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map(n => String(n).padStart(2, '0')).join(':')
   const task = state.tasks.find(t => t.id === timer.task)
   const project = state.projects.find(p => p.id === timer.project)
@@ -336,7 +338,7 @@ export function TimeTrackerCard({ timer, state }) {
       <span className="pointer-events-none absolute -bottom-16 -right-10 h-48 w-48 rounded-full border-[22px] border-white/5" />
       <p className="text-[17px] font-semibold">Chrono</p>
       <p className="mt-1 truncate text-xs text-white/60">{active ? `${project ? `${project.emoji} ${project.name}` : 'Sans projet'}${task ? ` · ${task.title}` : ''}` : 'Démarre sur ta prochaine action, ici même (raccourci T)'}</p>
-      <p className="my-auto py-3 text-center font-mono text-[44px] font-semibold tracking-tight tabular-nums">{fmt(timer.elapsed)}</p>
+      <p className="my-auto py-3 text-center font-mono text-[44px] font-semibold tracking-tight tabular-nums">{fmt(elapsed)}</p>
       <div className="flex justify-center gap-3">
         {!active && (
           <button type="button" onClick={timer.toggle} aria-label="Démarrer le chrono (T)" className="flex h-12 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-[var(--brand-900)]">

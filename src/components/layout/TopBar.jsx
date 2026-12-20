@@ -11,6 +11,7 @@ import { displayStatus, eur, totals } from '@/lib/billing'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
 import { Button } from '@/components/ui/button'
 import AppearanceMenu from '@/components/ui/AppearanceMenu'
+import { useTimerElapsed } from '@/lib/timerClock'
 import { ARC_DURATIONS, ARC_DEFAULT_FOCUS_MIN, arcEndDate, arcInfo } from '@/lib/winterArc'
 
 // Boutons posés sur la barre en verre : fond translucide, sans ombre propre.
@@ -258,6 +259,7 @@ function BreakChip({ pomodoro }) {
 
 export function TimerChip({ timer }) {
   const { state } = useStore()
+  const elapsed = useTimerElapsed()
   const active = timer.running || timer.paused
   const pomo = timer.pomodoro
   if (!active && pomo?.breakEndsAt) return <BreakChip pomodoro={pomo} />
@@ -278,7 +280,7 @@ export function TimerChip({ timer }) {
     <div className="flex h-11 items-center gap-1 rounded-full pl-3 pr-1 text-white shadow-[var(--shadow-card)]" style={{ background: 'var(--hero-dark)' }}>
       <span className={`h-2 w-2 rounded-full ${timer.running ? 'animate-pulse bg-[#4ade80]' : 'bg-white/50'}`} />
       <span className="ml-1 font-mono text-sm font-semibold tabular-nums" title={pomo?.enabled ? 'Temps restant de la séance' : undefined}>
-        {pomo?.enabled ? `🍅 ${fmtClock(Math.max(0, pomo.workMin * 60 - timer.elapsed))}` : fmtClock(timer.elapsed)}
+        {pomo?.enabled ? `🍅 ${fmtClock(Math.max(0, pomo.workMin * 60 - elapsed))}` : fmtClock(elapsed)}
       </span>
       <span className="ml-1 hidden max-w-[140px] truncate text-xs text-white/70 md:inline" title={task?.title}>{task?.title || project?.name || 'Focus'}</span>
       <button type="button" onClick={timer.running ? timer.pause : timer.resume} className={icon} aria-label={timer.running ? 'Pause (T)' : 'Reprendre (T)'}>

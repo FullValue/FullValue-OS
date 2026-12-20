@@ -61,6 +61,7 @@ import EtsySourcing from '@/components/views/EtsySourcing'
 import Agents from '@/components/views/Agents'
 import AgentNotifications from '@/components/AgentNotifications'
 import AssistantDock from '@/components/assistant/AssistantDock'
+import { timerClock } from '@/lib/timerClock'
 
 // three.js est lourd : la page 3D vit dans son propre chunk.
 const OpenSpace = lazy(() => import('@/components/views/OpenSpace'))
@@ -144,7 +145,8 @@ function AppInner() {
   // Timer
   // Le chrono survit à un rechargement : son état est rejoué depuis localStorage.
   const [savedTimer] = useState(readTimer)
-  const [elapsed, setElapsed] = useState(() => timerElapsed(savedTimer))
+  // Le décompte vit dans timerClock : l'App ne se redessine plus à chaque seconde.
+  useState(() => timerClock.set(timerElapsed(savedTimer)))
   const [timerRunning, setTimerRunning] = useState(!!savedTimer.startedAt)
   const [timerPaused, setTimerPaused] = useState(!savedTimer.startedAt && savedTimer.accumulated > 0)
   const [timerProject, setTimerProject] = useState(savedTimer.project)
@@ -156,7 +158,7 @@ function AppInner() {
   useEffect(() => {
     if (!savedTimer.startedAt) return
     intervalRef.current = setInterval(() => {
-      setElapsed(elapsedRef.current + Math.floor((Date.now() - startTimeRef.current) / 1000))
+      timerClock.set(elapsedRef.current + Math.floor((Date.now() - startTimeRef.current) / 1000))
     }, 1000)
   }, [savedTimer])
 
@@ -223,23 +225,23 @@ function AppInner() {
     setTimerRunning(true)
     setTimerPaused(false)
     intervalRef.current = setInterval(() => {
-      setElapsed(elapsedRef.current + Math.floor((Date.now() - startTimeRef.current) / 1000))
+      timerClock.set(elapsedRef.current + Math.floor((Date.now() - startTimeRef.current) / 1000))
     }, 1000)
   }, [])
 
   const pauseTimer = useCallback(() => {
     clearInterval(intervalRef.current)
-    elapsedRef.current = elapsed
+    elapsedRef.current = timerClock.get()
     setTimerRunning(false)
     setTimerPaused(true)
-  }, [elapsed])
+  }, [])
 
   const resumeTimer = useCallback(() => {
     startTimeRef.current = Date.now()
     setTimerRunning(true)
     setTimerPaused(false)
     intervalRef.current = setInterval(() => {
-      setElapsed(elapsedRef.current + Math.floor((Date.now() - startTimeRef.current) / 1000))
+      timerClock.set(elapsedRef.current + Math.floor((Date.now() - startTimeRef.current) / 1000))
     }, 1000)
   }, [])
 
@@ -250,7 +252,7 @@ function AppInner() {
     setTimerPaused(false)
     setTimerProject('')
     setTimerTask('')
-    setElapsed(0)
+    timerClock.set(0)
   }, [])
 
   useEffect(() => () => clearInterval(intervalRef.current), [])
@@ -258,6 +260,7 @@ function AppInner() {
 
   // Enregistre la session en cours : arrêter ou changer de tâche ne perd jamais de temps.
   const logCurrentSession = useCallback((extra = {}) => {
+    const elapsed = timerClock.get()
     if (elapsed <= 0) return
     const task = state.tasks.find(t => t.id === timerTask)
     dispatch({
@@ -266,7 +269,7 @@ function AppInner() {
     })
     const m = Math.round(elapsed / 60)
     toast.success(`Session enregistrée — ${m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${Math.max(1, m)} min`}`)
-  }, [elapsed, timerTask, timerProject, state.tasks, state.projects, dispatch])
+  }, [timerTask, timerProject, state.tasks, state.projects, dispatch])
 
   const finishTimer = useCallback((extra) => {
     logCurrentSession(extra)
@@ -279,7 +282,7 @@ function AppInner() {
       logCurrentSession()
       clearInterval(intervalRef.current)
       elapsedRef.current = 0
-      setElapsed(0)
+      timerClock.set(0)
     }
     setTimerProject(projectId || '')
     setTimerTask(taskId || '')
@@ -344,7 +347,7 @@ function AppInner() {
   }
 
   const timer = {
-    elapsed, running: timerRunning, paused: timerPaused, project: timerProject, task: timerTask,
+    get elapsed() { return timerClock.get() }, running: timerRunning, paused: timerPaused, project: timerProject, task: timerTask,
     start: startTimer, pause: pauseTimer, resume: resumeTimer, stop: stopTimer,
     quickStart, finish: finishTimer, toggle: toggleTimer, openFocus: () => setFocusOpen(true),
     pomodoro,
@@ -370,7 +373,7 @@ function AppInner() {
       case 'taches':     return <Taches />
       case 'sessions':   return (
         <Sessions
-          elapsed={elapsed} timerRunning={timerRunning} timerPaused={timerPaused}
+          timerRunning={timerRunning} timerPaused={timerPaused}
           timerProject={timerProject} timerTask={timerTask}
           setTimerProject={setTimerProject} setTimerTask={setTimerTask}
           onStart={startTimer} onPause={pauseTimer} onResume={resumeTimer} onStop={stopTimer}
@@ -481,7 +484,6 @@ function AppInner() {
       <FocusMode
         isOpen={focusOpen}
         onClose={() => setFocusOpen(false)}
-        elapsed={elapsed}
         timerRunning={timerRunning}
         timerPaused={timerPaused}
         timerProject={timerProject}

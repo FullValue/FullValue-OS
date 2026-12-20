@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/select'
 import { EmptyState } from '@/components/ui/empty-state'
 import { toast } from '@/lib/toast'
+import { useTimerElapsed } from '@/lib/timerClock'
 
 function formatDuration(seconds) {
   if (!seconds) return '0m'
@@ -34,12 +35,13 @@ function getLast7Days() {
 }
 
 export default function Sessions({
-  elapsed, timerRunning, timerPaused,
+  timerRunning, timerPaused,
   timerProject, timerTask,
   setTimerProject, setTimerTask,
   onStart, onPause, onResume, onStop
 }) {
   const { state, dispatch } = useStore()
+  const elapsed = useTimerElapsed()
   const [logDrawer, setLogDrawer] = useState(false)
   const [logNote, setLogNote] = useState('')
 

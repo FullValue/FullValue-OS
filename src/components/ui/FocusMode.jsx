@@ -2,6 +2,7 @@ import { accentText, tint } from '@/lib/colors'
 import { useEffect, useState, useRef } from 'react'
 import { Play, Pause, Square, X, Coffee } from 'lucide-react'
 import { useStore } from '@/store/useStore'
+import { useTimerElapsed } from '@/lib/timerClock'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 
@@ -16,10 +17,11 @@ const POMODORO_BREAK = 5 * 60
 
 export default function FocusMode({
   isOpen, onClose,
-  elapsed, timerRunning, timerProject, timerTask,
+  timerRunning, timerProject, timerTask,
   onPause, onResume, onStop,
 }) {
   const { state } = useStore()
+  const elapsed = useTimerElapsed()
   const [pomodoroOn, setPomodoroOn] = useState(false)
   const [mode, setMode] = useState('work')
   const [cycleStart, setCycleStart] = useState(0)

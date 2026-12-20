@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { AlertTriangle, ChevronRight, ClipboardCheck, Plus, Mic } from 'lucide-react'
+import { AlertTriangle, ChevronRight, ClipboardCheck, Plus, Mic, SlidersHorizontal } from 'lucide-react'
 import { useStore } from '@/store/useStore'
 import { PrayerWidget } from '@/components/layout/RightSidebar'
 import GameCard from '@/components/widgets/GameCard'
@@ -13,6 +13,11 @@ import {
 } from '@/components/dashboard/DashboardCards'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import CustomizeDashboard from '@/components/dashboard/CustomizeDashboard'
+import { resolveLayout, readLayout, LAYOUT_KEY } from '@/lib/dashboardLayout'
+
+// Classes écrites en entier pour que Tailwind les garde.
+const SPAN = { 3: 'lg:col-span-3', 4: 'lg:col-span-4', 5: 'lg:col-span-5', 6: 'lg:col-span-6', 7: 'lg:col-span-7', 8: 'lg:col-span-8', 12: 'lg:col-span-12' }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -62,6 +67,12 @@ export default function Journee({ onStartTask, onNavigate, onOpenPalette, timer 
   const [now, setNow] = useState(new Date())
   const [captureText, setCaptureText] = useState('')
   const [captured, setCaptured] = useState(false)
+  const [layout, setLayout] = useState(readLayout)
+  const [customizing, setCustomizing] = useState(false)
+  function changeLayout(next) {
+    setLayout(next)
+    try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(next)) } catch { /* stockage plein : réglage gardé pour la session */ }
+  }
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 30000)
@@ -102,27 +113,10 @@ export default function Journee({ onStartTask, onNavigate, onOpenPalette, timer 
 
   const weekend = now.getDay() === 0 || now.getDay() === 6 || (now.getDay() === 5 && now.getHours() >= 14)
 
-  return (
-    <div className="space-y-5 pb-8">
-      {/* En-tête */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[34px] font-semibold leading-tight tracking-tight text-[var(--text-primary)]">{getGreeting()}</h1>
-          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--text-tertiary)]">
-            <DashboardHeaderDate />
-            <span>· Semaine {weekNum}</span>
-            {nextPrayer && <span className="text-[var(--pink-deep)]">· {nextPrayer.label} dans {nextPrayer.until}</span>}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button size="lg" onClick={onOpenPalette}><Plus size={16} /> Nouvelle tâche</Button>
-          <Button size="lg" variant="outline" onClick={() => onNavigate('revue')}>Revue hebdo</Button>
-        </div>
-      </div>
-
-      <WinterArcBanner />
-
-      {/* Capture rapide : vider sa tête sans quitter la page */}
+  // Cartes de la Journée, affichées dans l'ordre et la largeur choisis (panneau « Personnaliser »).
+  const cards = resolveLayout(layout)
+  const blocks = {
+    capture: (
       <div className="flex items-center gap-3 rounded-full bg-[var(--bg-card)] px-5 py-2.5 shadow-[var(--shadow-card)]">
         <Input
           value={captureText}
@@ -141,6 +135,44 @@ export default function Journee({ onStartTask, onNavigate, onOpenPalette, timer 
           title="Dictée vocale (V)" aria-label="Dictée vocale"
         ><Mic size={15} /></button>
       </div>
+    ),
+    next: <NextActionCard tasks={state.tasks} projects={state.projects} dispatch={dispatch} onStartTask={onStartTask} />,
+    stats: <StatCards state={state} onNavigate={onNavigate} />,
+    focus: <FocusChart state={state} />,
+    reminders: <RemindersCard state={state} nextPrayer={nextPrayer} onNavigate={onNavigate} />,
+    poles: <PolesCard state={state} onNavigate={onNavigate} />,
+    clients: <ClientsCard state={state} onNavigate={onNavigate} />,
+    progress: <ProgressGauge state={state} />,
+    chrono: <TimeTrackerCard timer={timer} state={state} />,
+    game: <GameCard />,
+    boss: <BossCard />,
+    habits: <HabitsCard onNavigate={onNavigate} />,
+    prayer: <PrayerWidget nowMinutes={nowMinutes} />,
+    priorities: <PrioritiesCard tasks={state.tasks} projects={state.projects} dispatch={dispatch} onStartTask={onStartTask} />,
+  }
+
+  return (
+    <div className="space-y-5 pb-8">
+      {/* En-tête */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-[34px] font-semibold leading-tight tracking-tight text-[var(--text-primary)]">{getGreeting()}</h1>
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--text-tertiary)]">
+            <DashboardHeaderDate />
+            <span>· Semaine {weekNum}</span>
+            {nextPrayer && <span className="text-[var(--pink-deep)]">· {nextPrayer.label} dans {nextPrayer.until}</span>}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button size="lg" onClick={onOpenPalette}><Plus size={16} /> Nouvelle tâche</Button>
+          <Button size="lg" variant="outline" onClick={() => onNavigate('revue')}>Revue hebdo</Button>
+          <Button size="lg" variant="ghost" onClick={() => setCustomizing(true)} aria-label="Personnaliser la Journée" title="Personnaliser la Journée">
+            <SlidersHorizontal size={16} /> <span className="hidden md:inline">Personnaliser</span>
+          </Button>
+        </div>
+      </div>
+
+      <WinterArcBanner />
 
       {driftPct > 30 && (
         <div className="flex items-center gap-3 rounded-2xl px-4 py-3" style={{ background: 'var(--yellow-bg)' }}>
@@ -150,19 +182,6 @@ export default function Journee({ onStartTask, onNavigate, onOpenPalette, timer 
           </p>
         </div>
       )}
-
-      <NextActionCard tasks={state.tasks} projects={state.projects} dispatch={dispatch} onStartTask={onStartTask} />
-
-      <StatCards state={state} onNavigate={onNavigate} />
-
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="lg:col-span-5"><FocusChart state={state} /></div>
-        <div className="lg:col-span-3"><RemindersCard state={state} nextPrayer={nextPrayer} onNavigate={onNavigate} /></div>
-        <div className="lg:col-span-4"><PolesCard state={state} onNavigate={onNavigate} /></div>
-        <div className="lg:col-span-5"><ClientsCard state={state} onNavigate={onNavigate} /></div>
-        <div className="lg:col-span-3"><ProgressGauge state={state} /></div>
-        <div className="lg:col-span-4"><TimeTrackerCard timer={timer} state={state} /></div>
-      </div>
 
       {weekend && (
         <button
@@ -177,17 +196,13 @@ export default function Journee({ onStartTask, onNavigate, onOpenPalette, timer 
         </button>
       )}
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="lg:col-span-7"><GameCard /></div>
-        <div className="lg:col-span-5"><BossCard /></div>
+      <div className="grid grid-flow-row-dense grid-cols-1 gap-5 lg:grid-cols-12">
+        {cards.filter(c => !c.hidden).map(c => (
+          <div key={c.id} className={`min-w-0 ${SPAN[c.span] || SPAN[12]}`}>{blocks[c.id]}</div>
+        ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="lg:col-span-5"><HabitsCard onNavigate={onNavigate} /></div>
-        <div className="lg:col-span-7"><PrayerWidget nowMinutes={nowMinutes} /></div>
-      </div>
-
-      <PrioritiesCard tasks={state.tasks} projects={state.projects} dispatch={dispatch} onStartTask={onStartTask} />
+      <CustomizeDashboard open={customizing} onClose={() => setCustomizing(false)} layout={layout} onChange={changeLayout} />
     </div>
   )
 }

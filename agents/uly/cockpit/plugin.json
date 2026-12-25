@@ -1,0 +1,29 @@
+{
+  "name": "cockpit",
+  "displayName": "Cockpit",
+  "description": "Relie Uly au Cockpit : repère les tâches qu'un agent peut prendre, propose des missions, exécute celles qui sont approuvées et rend un brouillon à valider.",
+  "version": "1.0.0",
+  "spaces": ["work", "chat"],
+  "settings": {
+    "jeton": {
+      "label": "Jeton du Cockpit",
+      "type": "secret",
+      "required": true,
+      "description": "Cockpit › Intégrations › Nouveau jeton : nom « Uly », profil « Exécutant de missions ». Colle-le ici, jamais dans une conversation."
+    }
+  },
+  "connections": [
+    {
+      "id": "cockpit",
+      "name": "Cockpit",
+      "url": "https://full-value-os.vercel.app/api/mcp",
+      "headers": { "Authorization": "Bearer ${settings.jeton}" },
+      "why": "Lire les tâches et les dossiers, proposer, exécuter et livrer des missions."
+    }
+  ],
+  "starters": [
+    "Regarde mes tâches et propose ce que tu peux prendre",
+    "Prends la prochaine mission approuvée",
+    "Où en sont les missions des agents ?"
+  ]
+}

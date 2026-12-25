@@ -39,6 +39,7 @@ test('le carnet contient exactement le script du dépôt, avec les versions fig�
   const script = lire('outils/cerveau/analyser.py')
   assert.ok(cellules.includes(`%%writefile analyser.py\n${script}`.replace(/\n+$/, '')), 'relance outils/cerveau/construire_carnet.py')
   assert.ok(cellules.some(c => c.includes(`tribev2.git@${/^CODE = "(\w{40})"/m.exec(script)[1]}`)))
+  assert.ok(cellules.includes(`%%writefile exigences.txt\n${lire('outils/cerveau/exigences.txt')}`.replace(/\n+$/, '')))
   assert.doesNotMatch(JSON.stringify(carnet), /hf_[A-Za-z0-9]{20,}/)
 })
 

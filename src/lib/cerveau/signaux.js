@@ -144,5 +144,5 @@ export function bornes(valeurs) {
 
 export function creerRapport(resultat, maillage) {
   const { meta, temps, mots } = resultat
-  return { ...extraireCourbes(resultat, maillage), temps, mots, duree: meta.video.duree, modele: meta.modele, reglages: meta.reglages, calculeLe: meta.cree_le, conseils: [], resultats: {} }
+  return { ...extraireCourbes(resultat, maillage), temps, mots, duree: meta.video.duree, modele: meta.modele, reglages: meta.reglages, calculeLe: meta.cree_le, alertes: meta.alertes, conseils: [], resultats: {} }
 }

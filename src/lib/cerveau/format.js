@@ -30,7 +30,7 @@ export async function lireResultat(buffer) {
   if (d.temps.some((t, i) => !Number.isFinite(t) || (i > 0 && t <= d.temps[i - 1]))) throw new Error('Les instants du fichier sont incohérents.')
   const { temps, mots, video, modele, reglages, cree_le } = d
   if (!video?.sha256 || !(video.duree > 0) || !reglages?.modalites?.length) throw new Error('Fichier incomplet : relance le carnet.')
-  return { meta: { video, modele, reglages, cree_le }, temps, mots: mots || [], secondes: p.secondes, echelle: p.echelle, valeurs: new Int16Array(octets.buffer) }
+  return { meta: { video, modele, reglages, cree_le, alertes: d.alertes || [] }, temps, mots: mots || [], secondes: p.secondes, echelle: p.echelle, valeurs: new Int16Array(octets.buffer) }
 }
 
 export async function empreinte(buffer) {

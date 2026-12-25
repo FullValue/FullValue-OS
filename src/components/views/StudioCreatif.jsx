@@ -1,6 +1,6 @@
 // Studio Créatif : veille des créas concurrentes, assets et montages.
 // Connecteurs prévus (affichés ici, branchés ensuite) : Kie.ai, Claude via MCP, Gemini, Meta Ad Library.
-import { Suspense, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo, useState } from 'react'
 import { Clapperboard, Plus, Plug } from 'lucide-react'
 import { useStore } from '@/store/useStore'
 import { STUDIO_CONNECTORS, veilleStats } from '@/lib/studio'
@@ -9,6 +9,7 @@ import Assets from '@/components/studio/Assets'
 import Montages from '@/components/studio/Montages'
 import Chaine from '@/components/studio/Chaine'
 import { lazyPage } from '@/lib/lazyPage'
+import { rapportAttendu, surDemande } from '@/lib/cerveau/ouvrir'
 import { KiePoller } from '@/components/studio/KieGenerate'
 
 // La 3D est lourde : chargée seulement quand on ouvre l'onglet.
@@ -25,7 +26,8 @@ const TABS = [
 
 export default function StudioCreatif() {
   const { state, dispatch } = useStore()
-  const [tab, setTab] = useState('chaine')
+  const [tab, setTab] = useState(() => (rapportAttendu() ? 'cerveau' : 'chaine'))
+  useEffect(() => surDemande(() => setTab('cerveau')), [])
   const [adding, setAdding] = useState(false)
   const [montageOpen, setMontageOpen] = useState(null)
   const [generating, setGenerating] = useState(false)

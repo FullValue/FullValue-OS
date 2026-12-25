@@ -116,7 +116,7 @@ function Chiffres({ rapport, lignes }) {
     <details className={CARTE}>
       <summary className="cursor-pointer text-[15px] font-semibold text-[var(--text-primary)]">Tous les chiffres et l’origine des données</summary>
       <dl className="mt-3 grid gap-x-6 gap-y-1 text-[13px] text-[var(--text-secondary)] sm:grid-cols-2">
-        {[['Modèle', `${rapport.modele.nom}, version ${rapport.modele.revision?.slice(0, 7)}`], ['Calculé le', new Date(rapport.calculeLe).toLocaleString('fr-FR')], ['A analysé', (rapport.reglages.modalites || []).map(m => NOMS[m] || m).join(', ')], ['Retard du sang', `${rapport.reglages.decalage_s} s, déjà retiré par le modèle`]].map(([k, v]) => <div key={k}><dt className="inline text-[var(--text-tertiary)]">{k} : </dt><dd className="inline">{v}</dd></div>)}
+        {[...(rapport.secondesGpu ? [['Temps de GPU', `${formatTime(rapport.secondesGpu)} min`]] : []), ['Modèle', `${rapport.modele.nom}, version ${rapport.modele.revision?.slice(0, 7)}`], ['Calculé le', new Date(rapport.calculeLe).toLocaleString('fr-FR')], ['A analysé', (rapport.reglages.modalites || []).map(m => NOMS[m] || m).join(', ')], ['Retard du sang', `${rapport.reglages.decalage_s} s, déjà retiré par le modèle`]].map(([k, v]) => <div key={k}><dt className="inline text-[var(--text-tertiary)]">{k} : </dt><dd className="inline">{v}</dd></div>)}
       </dl>
       <p className="mt-2 text-[13px] text-[var(--text-secondary)]">Un niveau de 0 à 100 situe chaque seconde entre le moment le plus bas et le plus haut de cette vidéo, après lissage sur 3 secondes. Il ne se compare pas d’une vidéo à l’autre.</p>
       <Button variant="outline" size="sm" className="mt-3" onClick={exporter}><Download size={14} /> Exporter en CSV</Button>
@@ -180,6 +180,7 @@ export default function Rapport({ rapport, maillage, onClose }) {
       </div>
 
       <p className="rounded-[16px] bg-[var(--bg-sidebar)] px-4 py-2.5 text-[12px] leading-relaxed text-[var(--text-secondary)]">
+        {(rapport.alertes || []).map(a => <strong key={a} className="mr-1 font-semibold text-[var(--text-primary)]">{a}</strong>)}
         Estimation exploratoire pour un cerveau « moyen », à partir de films et de podcasts. Ce n’est ni une mesure de l’attention, ni une prédiction de vues ou de ventes.
         {rapport.reglages.langue && rapport.reglages.langue !== 'en' ? ' Le modèle a surtout appris sur de l’anglais : le signal Langage est moins sûr ici.' : ''}
       </p>

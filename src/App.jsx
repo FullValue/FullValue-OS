@@ -38,6 +38,7 @@ import Journee from '@/components/views/Journee'
 import AppointmentReminders from '@/components/AppointmentReminders'
 import AgentNotifications from '@/components/AgentNotifications'
 import RecipeNotifications from '@/components/RecipeNotifications'
+import CerveauSuivi from '@/components/CerveauSuivi'
 import AssistantDock from '@/components/assistant/AssistantDock'
 import { timerClock } from '@/lib/timerClock'
 import { lazyPage } from '@/lib/lazyPage'
@@ -510,6 +511,7 @@ function AppInner() {
       <AppointmentReminders onNavigate={setActivePage} />
       <AgentNotifications onNavigate={setActivePage} />
       <RecipeNotifications onNavigate={setActivePage} />
+      <CerveauSuivi onNavigate={setActivePage} />
       <AssistantDock activePage={activePage} onNavigate={setActivePage} />
       <WeeklyWrapped />
       <WinterArcLayer />

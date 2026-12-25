@@ -4,7 +4,7 @@ import { toast } from '@/lib/toast'
 import { trackChanges } from '@/lib/cloudSync'
 import { DEFAULT_RECIPES, runRecipe, runTriggers } from '@/lib/recipes'
 
-const STATE_VERSION = 10
+const STATE_VERSION = 11
 const nanoid = () => Math.random().toString(36).slice(2, 10)
 
 const PROJECTS = [
@@ -95,6 +95,8 @@ const INITIAL_STATE = {
   businessMetrics: [],
   // v10 : analyses cérébrales des vidéos (courbes tirées de TRIBE v2, voir src/lib/cerveau).
   brainReports: [],
+  // v11 : analyses confiées au GPU et pas encore revenues.
+  brainJobs: [],
   // Traces des suppressions ({ id: date }) : la synchro s'en sert pour ne pas ressusciter un élément supprimé.
   _deleted: {},
 }
@@ -402,6 +404,7 @@ function loadState() {
           contents: parsed.contents || [],
           businessMetrics: parsed.businessMetrics || [],
           brainReports: parsed.brainReports || [],
+          brainJobs: parsed.brainJobs || [],
           etsy: { ...INITIAL_STATE.etsy, ...(parsed.etsy || {}) },
           settings: { ...INITIAL_STATE.settings, ...(parsed.settings || {}), prayerTimes: { ...INITIAL_STATE.settings.prayerTimes, ...(parsed.settings?.prayerTimes || {}) } },
         }

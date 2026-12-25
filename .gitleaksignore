@@ -1,0 +1,5 @@
+# Faux positifs : exemples tronqués (« eyJ…... »), pas de vraies clés.
+e82c315cb3313cfc01b5404357cf36b93e08ad95:.env.example:generic-api-key:5
+e82c315cb3313cfc01b5404357cf36b93e08ad95:docs/SUPABASE_SETUP.md:generic-api-key:35
+.env.example:generic-api-key:5
+docs/SUPABASE_SETUP.md:generic-api-key:35

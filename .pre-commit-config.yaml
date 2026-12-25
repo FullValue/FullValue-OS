@@ -1,0 +1,34 @@
+# Contrôles avant chaque commit et chaque push. Installation : pre-commit install
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
+default_stages: [pre-commit]
+repos:
+  - repo: local
+    hooks:
+      - id: secrets
+        name: Aucun secret dans le commit (gitleaks)
+        entry: gitleaks git --pre-commit --staged --redact --no-banner
+        language: system
+        pass_filenames: false
+      - id: conflits
+        name: Aucun marqueur de conflit oublié
+        entry: '^(<{7}|>{7}) '
+        language: pygrep
+      - id: conventional-commit
+        name: Message de commit au bon format (feat, fix, docs…)
+        entry: scripts/verifier-message.sh
+        language: script
+        stages: [commit-msg]
+      - id: production
+        name: Pas de mise en production sans accord
+        entry: scripts/proteger-production.sh
+        language: script
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: tests
+        name: Tests
+        entry: npm test
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

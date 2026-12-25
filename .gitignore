@@ -23,3 +23,8 @@ dist-ssr
 *.sln
 *.sw?
 .vercel
+
+# Secrets : seul l'exemple est versionné
+.env
+.env.*
+!.env.example

@@ -6,6 +6,7 @@
 import { COCKPIT_TOOLS } from './cockpit.js'
 import { MISSION_TOOLS } from './missions.js'
 import { MODULE_TOOLS } from './modules.js'
+import { QG_TOOLS } from './qg.js'
 
 function unwrap({ data, error }) {
   if (error) throw new Error(error.message)
@@ -21,4 +22,4 @@ const JOURNAL_TOOL = {
   },
 }
 
-export const TOOLS = [...COCKPIT_TOOLS, ...MISSION_TOOLS, ...MODULE_TOOLS, JOURNAL_TOOL]
+export const TOOLS = [...COCKPIT_TOOLS, ...MISSION_TOOLS, ...MODULE_TOOLS, ...QG_TOOLS, JOURNAL_TOOL]

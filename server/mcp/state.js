@@ -2,6 +2,7 @@
 // Écriture optimiste : on ne remplace la ligne que si personne ne l'a modifiée entre-temps,
 // sinon on relit et on rejoue la modification. L'app reçoit le changement en temps réel.
 import { randomBytes } from 'node:crypto'
+import { runTriggers } from '../../src/lib/recipes.js'
 
 export const MCP_CLIENT_ID = 'mcp'
 
@@ -22,6 +23,8 @@ export async function mutateState(ctx, fn, attempts = 3) {
     const row = await readState(ctx)
     const state = structuredClone(row.state)
     const result = fn(state)
+    // Mêmes recettes que dans l'app : un client créé par un agent déclenche « Nouveau client signé ».
+    Object.assign(state, runTriggers(row.state, state))
     const { data, error } = await ctx.db.from('user_state')
       .update({ state, client_id: MCP_CLIENT_ID, updated_at: new Date().toISOString() })
       .eq('user_id', ctx.userId).eq('updated_at', row.updated_at)

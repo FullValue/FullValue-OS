@@ -255,6 +255,13 @@ const MODULES = [
     fields: { titre: ['title', TEXT], emoji: ['emoji', TEXT], cout: ['cost', desc({ type: 'integer', minimum: 0 }, 'Prix en pièces')] },
     create: () => ({ emoji: '🎁' }),
   },
+  {
+    collection: 'businessMetrics', un: 'chiffre', des: 'chiffres', label: 'Chiffre', quoi: 'chiffres suivis par entreprise (abonnés, revenu mensuel, trafic…), un relevé par date',
+    note: 'Seulement un chiffre lu dans un outil ou donné par Marwann, avec sa source. Jamais une estimation. Le chiffre d’affaires facturé vient des factures, pas d’ici.',
+    required: ['nom', 'valeur', 'project_id'], noClear: ['date'], dateKey: 'date', search: ['name', 'source'],
+    fields: { nom: ['name', desc(TEXT, 'Toujours le même nom pour suivre l’évolution')], valeur: ['value', { type: 'number' }], unite: ['unit', { type: 'string', maxLength: 20 }], date: ['date', DATE], source: ['source', TEXT], project_id: PROJECT },
+    create: () => ({ date: parisDate(), unit: '', source: '' }),
+  },
 ]
 
 const view = (m, item, s) => ({
@@ -332,12 +339,12 @@ function saveTool(m) {
 // ── Suppression : copie gardée dans la corbeille (agentTrash), trace pour la synchro (_deleted) ──
 const DELETABLE = {
   tache: ['tasks', 'Tâche'], rendez_vous: ['appointments', 'Rendez-vous'], inbox: ['inbox', 'Élément de l’Inbox'], client: ['clients', 'Client'], echange: ['clientInteractions', 'Échange client'],
-  crea: ['creatives', 'Créa'], asset: ['creativeAssets', 'Asset'], montage: ['montages', 'Montage'], bilan: ['dailyReviews', 'Bilan'],
+  crea: ['creatives', 'Créa'], asset: ['creativeAssets', 'Asset'], montage: ['montages', 'Montage'], contenu: ['contents', 'Contenu'], memoire_client: ['clientMemories', 'Mémoire client'], recette: ['recipes', 'Recette'], bilan: ['dailyReviews', 'Bilan'],
   ...Object.fromEntries(MODULES.map(m => [m.un, [m.collection, m.label]])),
 }
 // Mêmes suppressions en cascade que l'app (DELETE_CLIENT, DELETE_PROJECT).
 const CASCADE = {
-  clients: [['clientNotes', 'clientId'], ['clientDocuments', 'clientId'], ['clientInvoices', 'clientId'], ['appointments', 'clientId'], ['clientInteractions', 'clientId']],
+  clients: [['clientNotes', 'clientId'], ['clientDocuments', 'clientId'], ['clientInvoices', 'clientId'], ['appointments', 'clientId'], ['clientInteractions', 'clientId'], ['clientMemories', 'clientId']],
   projects: [['tasks', 'projectId'], ['sessions', 'projectId']],
 }
 const TRASH_MAX = 100

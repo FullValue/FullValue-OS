@@ -24,7 +24,7 @@ const clip = (s, n) => String(s || '').replace(/https?:\/\/\S+/gi, '[lien]').rep
 export function notificationText(mission, clientName = null) {
   const code = missionCode(mission.id)
   const title = clip(mission.title, 120)
-  const agent = clip(mission.agent, 30) || 'Un agent'
+  const agent = clip(mission.agent, 30) || 'Une recette'
   const where = clientName ? `\nDossier : ${clip(clientName, 60)}` : ''
   switch (mission.status) {
     case 'proposee':

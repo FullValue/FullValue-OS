@@ -2,8 +2,9 @@ import { createContext, useContext, useReducer, useEffect, useRef } from 'react'
 import { keepCorruptCopy, snapshotDaily } from '@/lib/backup'
 import { toast } from '@/lib/toast'
 import { trackChanges } from '@/lib/cloudSync'
+import { DEFAULT_RECIPES, runRecipe, runTriggers } from '@/lib/recipes'
 
-const STATE_VERSION = 8
+const STATE_VERSION = 9
 const nanoid = () => Math.random().toString(36).slice(2, 10)
 
 const PROJECTS = [
@@ -84,6 +85,14 @@ const INITIAL_STATE = {
   agentMissions: [],
   // Corbeille des suppressions faites par un agent (outils MCP « supprimer » / « restaurer »).
   agentTrash: [],
+  // v9 (QG) : règles d'autonomie des agents (src/lib/autonomy.js), recettes et leurs lancements (src/lib/recipes.js),
+  // mémoire des clients, chaîne de contenu, chiffres suivis par entreprise.
+  agentRules: [],
+  recipes: DEFAULT_RECIPES,
+  recipeRuns: [],
+  clientMemories: [],
+  contents: [],
+  businessMetrics: [],
   // Traces des suppressions ({ id: date }) : la synchro s'en sert pour ne pas ressusciter un élément supprimé.
   _deleted: {},
 }
@@ -196,6 +205,7 @@ function reducer(state, action) {
         clientInvoices: state.clientInvoices.filter(i => i.clientId !== action.payload),
         appointments: state.appointments.filter(a => a.clientId !== action.payload),
         clientInteractions: (state.clientInteractions || []).filter(i => i.clientId !== action.payload),
+        clientMemories: (state.clientMemories || []).filter(m => m.clientId !== action.payload),
       }
     case 'ARCHIVE_CLIENT':
       return { ...state, clients: state.clients.map(c => c.id === action.payload ? { ...c, status: 'archived' } : c) }
@@ -249,6 +259,22 @@ function reducer(state, action) {
       return { ...state, [collection]: (state[collection] || []).filter(x => x.id !== id) }
     }
 
+    // Règle d'autonomie d'un type de mission, ou réglage général des agents (id « global »).
+    case 'SET_AGENT_RULE': {
+      const { id, ...patch } = action.payload
+      const rules = state.agentRules || []
+      const stamp = new Date().toISOString()
+      return { ...state, agentRules: rules.some(r => r.id === id) ? rules.map(r => (r.id === id ? { ...r, ...patch } : r)) : [...rules, { id, ...patch, createdAt: stamp, updatedAt: stamp }] }
+    }
+
+    // Lancement à la main d'une recette : { recipeId, subject, runId } (voir subjectFrom).
+    case 'RUN_RECIPE': {
+      const { recipeId, subject, runId } = action.payload
+      const recipe = (state.recipes || []).find(r => r.id === recipeId)
+      if (!recipe || (state.recipeRuns || []).some(r => r.id === runId)) return state
+      return runRecipe(state, recipe, subject, { runId })
+    }
+
     case 'TOGGLE_HABIT': {
       const { habitId, date } = action.payload
       const day = state.habitLogs?.[date] || []
@@ -300,6 +326,7 @@ function reducer(state, action) {
       return {
         ...Object.fromEntries(Object.entries(INITIAL_STATE).map(([k, v]) => [k, Array.isArray(v) ? [] : v])),
         ...action.payload,
+        recipes: action.payload.recipes || DEFAULT_RECIPES,
         settings: { ...INITIAL_STATE.settings, ...(action.payload.settings || {}) },
         _version: STATE_VERSION,
       }
@@ -322,11 +349,12 @@ function humanCompletions(prev, next, action) {
   return changed ? { ...next, tasks } : next
 }
 
-// Toute action passe ici : les éléments modifiés sont datés et les suppressions mémorisées (voir trackChanges).
+// Toute action passe ici : les recettes déclenchées s'appliquent, les éléments modifiés sont datés
+// et les suppressions mémorisées (voir runTriggers et trackChanges).
 function trackedReducer(state, action) {
   const next = reducer(state, action)
   if (next === state || action.type === 'HYDRATE_STATE') return next
-  return trackChanges(state, humanCompletions(state, next, action))
+  return trackChanges(state, runTriggers(state, humanCompletions(state, next, action)))
 }
 
 function loadState() {
@@ -365,6 +393,12 @@ function loadState() {
           montages: parsed.montages || [],
           agentMissions: parsed.agentMissions || [],
           agentTrash: parsed.agentTrash || [],
+          agentRules: parsed.agentRules || [],
+          recipes: parsed.recipes || DEFAULT_RECIPES,
+          recipeRuns: parsed.recipeRuns || [],
+          clientMemories: parsed.clientMemories || [],
+          contents: parsed.contents || [],
+          businessMetrics: parsed.businessMetrics || [],
           etsy: { ...INITIAL_STATE.etsy, ...(parsed.etsy || {}) },
           settings: { ...INITIAL_STATE.settings, ...(parsed.settings || {}), prayerTimes: { ...INITIAL_STATE.settings.prayerTimes, ...(parsed.settings?.prayerTimes || {}) } },
         }

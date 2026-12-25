@@ -34,6 +34,7 @@ const TRANSITIONS = {
   repondre: { from: ['question'], to: 'en_cours', by: 'human' },
   valider: { from: ['a_valider'], to: 'terminee', by: 'human' },
   corriger: { from: ['a_valider'], to: 'approuvee', by: 'human' },
+  relancer: { from: ['en_cours'], to: 'approuvee', by: 'human' },
   // Agent (MCP)
   demarrer: { from: ['approuvee'], to: 'en_cours', by: 'agent' },
   questionner: { from: ['en_cours'], to: 'question', by: 'agent' },
@@ -66,10 +67,23 @@ export function applyTransition(mission, action, { actor, text = '', now = new D
   if (action === 'approuver' || action === 'refuser') next.decision = { action, by: actor, at: now, note: text || '' }
   if (action === 'questionner') next.question = text
   if (action === 'repondre') { next.answer = text; next.question = null }
-  if (action === 'corriger') next.feedback = text
+  if (action === 'corriger') { next.feedback = text; next.revisions = (mission.revisions || 0) + 1 }
+  if (action === 'relancer') next.startedAt = null
   if (action === 'valider') next.validatedAt = now
   if (action === 'demarrer') next.startedAt = next.startedAt || now
   return next
+}
+
+// Une mission créée par une recette n'a pas encore d'agent : le premier agent libre la prend en la démarrant.
+export function agentName(mission) {
+  return mission?.agent || 'Le premier agent libre'
+}
+
+// Une mission « en cours » dont l'agent ne dit plus rien : session coupée, Mac éteint, outil en panne.
+export const SILENT_HOURS = 24
+export function isSilent(mission, now = new Date().toISOString()) {
+  if (mission?.status !== 'en_cours') return false
+  return Date.parse(now) - Date.parse(mission.updatedAt || mission.startedAt || mission.createdAt) > SILENT_HOURS * 3600000
 }
 
 export function isSnoozed(mission, now = new Date().toISOString()) {

@@ -2,11 +2,13 @@
 // Un agent (OpenClaw, Uly…) lit les tâches, PROPOSE une mission, puis n'agit qu'après l'accord donné
 // par l'humain dans l'app. Aucun outil de ce fichier ne permet d'approuver, de refuser ni de valider.
 import { readState, mutateState, findById, newId } from './state.js'
+import { checkValue } from './modules.js'
 import { notifyMission } from '../notify.js'
 import {
   MISSION_TYPES, MISSION_STATUS, ACTIVE_STATUS, MAX_PENDING_PROPOSALS, CLIENT_LINK_KINDS,
   applyTransition, withEvent, activeMissionForTask, delegableTasks, isSnoozed, cleanUrl,
 } from '../../src/lib/missions.js'
+import { applyAutonomy, canAutoStart, globalRule, modeOf, rulesView } from '../../src/lib/autonomy.js'
 import { INTERACTION_KINDS, findClients, cleanContacts, interactionsOf, lastContactAt } from '../../src/lib/crm.js'
 
 const ID = { type: 'string', description: 'Identifiant' }
@@ -71,13 +73,14 @@ function missionView(m, state, full = false) {
   const client = m.clientId ? (state.clients || []).find(c => c.id === m.clientId) : null
   const base = {
     id: m.id, title: m.title, type: m.type, status: m.status, statut_lisible: MISSION_STATUS[m.status] || m.status,
-    agent: m.agent, taskId: m.taskId || null, tache: task?.title || null, clientId: m.clientId || null, client: client?.name || null,
+    agent: m.agent || null, ...(m.agent ? {} : { a_prendre: true }), taskId: m.taskId || null, tache: task?.title || null, clientId: m.clientId || null, client: client?.name || null,
     projectId: m.projectId || null, createdAt: m.createdAt, updatedAt: m.updatedAt,
     ...(m.snoozeUntil ? { reportee_jusqu_au: m.snoozeUntil } : {}),
     ...(m.decision ? { decision: m.decision } : {}),
     ...(m.question ? { question: m.question } : {}),
     ...(m.answer ? { reponse_humaine: m.answer } : {}),
     ...(m.feedback ? { corrections_demandees: m.feedback } : {}),
+    ...(m.cost ? { cout: m.cost } : {}),
   }
   if (!full) return base
   return { ...base, plan: m.plan, livrable: m.deliverable, manque: m.missing || [], limites: m.limits || null, resultat: m.result || null, liens_client: client?.links || [], evenements: m.events || [] }
@@ -94,6 +97,22 @@ async function writeAndNotify(ctx, fn) {
     return v
   })
   return { ...view, notification: await notifyMission(ctx, snap) }
+}
+
+function assertNotPaused(s) {
+  if (globalRule(s.agentRules).paused) throw new Error('Les agents sont en pause : Marwann a tout suspendu dans la salle de contrôle. Arrête-toi là.')
+}
+
+// Coût et effort déclarés par l'agent. Absent = inconnu : ne jamais remplacer par zéro.
+const COST = {
+  cout_eur: { type: 'number', minimum: 0, description: 'Coût réel en euros, seulement si ton outil te le donne. N’estime rien.' },
+  tokens: { type: 'integer', minimum: 0, description: 'Jetons consommés, seulement si tu les connais.' },
+  modele: { type: 'string', maxLength: 80, description: 'Modèle utilisé.' },
+}
+function costFrom(raw) {
+  const a = checkValue({ type: 'object', properties: COST }, raw, 'arguments')
+  if (a.cout_eur === undefined && a.tokens === undefined && !a.modele) return null
+  return { eur: a.cout_eur ?? null, tokens: a.tokens ?? null, model: a.modele || null }
 }
 
 function assertAgentOwns(m, ctx) {
@@ -257,7 +276,9 @@ export const MISSION_TOOLS = [
         }))
       return {
         propositions_en_attente: pending, propositions_max: MAX_PENDING_PROPOSALS,
-        peut_proposer: pending < MAX_PENDING_PROPOSALS,
+        peut_proposer: pending < MAX_PENDING_PROPOSALS && !globalRule(state.agentRules).paused,
+        agents_en_pause: globalRule(state.agentRules).paused,
+        autonomie: rulesView(state.agentRules),
         refus_recents: (state.agentMissions || []).filter(m => m.status === 'refusee').slice(-10).map(m => ({ title: m.title, type: m.type, note: m.decision?.note || '' })),
         taches,
       }
@@ -266,7 +287,7 @@ export const MISSION_TOOLS = [
   {
     name: 'proposer_mission',
     writes: true,
-    description: "Propose à l'utilisateur de prendre en charge une tâche ou un travail sur un dossier client. La proposition apparaît dans « Agents » ; rien ne démarre sans son accord. Une seule mission active par tâche, et un nombre limité de propositions en attente.",
+    description: "Propose à l'utilisateur de prendre en charge une tâche ou un travail sur un dossier client. La proposition apparaît dans « Agents » ; rien ne démarre sans son accord, sauf si sa règle pour ce type est « auto » (statut « approuvee » dans la réponse : tu peux démarrer). Un type réglé sur « jamais » est refusé. Une seule mission active par tâche, et un nombre limité de propositions en attente.",
     inputSchema: {
       type: 'object', required: ['title', 'type', 'plan', 'livrable'],
       properties: {
@@ -280,6 +301,8 @@ export const MISSION_TOOLS = [
     },
     async run(args, ctx) {
       return writeAndNotify(ctx, s => {
+        assertNotPaused(s)
+        if (modeOf(s.agentRules, args.type) === 'jamais') throw new Error(`Marwann ne veut pas de proposition de type « ${MISSION_TYPES[args.type] || args.type} ».`)
         const missions = s.agentMissions || []
         const task = args.task_id ? findById(s.tasks, args.task_id, 'Tâche') : null
         if (args.client_id) findById(s.clients, args.client_id, 'Client')
@@ -289,15 +312,15 @@ export const MISSION_TOOLS = [
         const active = activeMissionForTask(missions, task?.id)
         if (active) throw new Error(`Une mission est déjà active sur cette tâche : ${active.id} (${MISSION_STATUS[active.status]}).`)
         const t0 = now()
-        if (missions.filter(m => m.status === 'proposee' && !isSnoozed(m, t0)).length >= MAX_PENDING_PROPOSALS) {
+        if (!canAutoStart(s, { type: args.type, taskId: task?.id }, t0) && missions.filter(m => m.status === 'proposee' && !isSnoozed(m, t0)).length >= MAX_PENDING_PROPOSALS) {
           throw new Error(`Déjà ${MAX_PENDING_PROPOSALS} propositions en attente de décision : attends une réponse avant d'en proposer d'autres.`)
         }
-        const m = withEvent({
+        const m = applyAutonomy(s, withEvent({
           id: newId(), title: str(args.title, 200), type: args.type, status: 'proposee', agent: ctx.actorLabel,
           taskId: task?.id || null, clientId: args.client_id || task?.clientId || null, projectId: args.project_id || task?.projectId || null,
           plan: str(args.plan, 3000), deliverable: str(args.livrable, 1500), missing: list(args.manque), limits: str(args.limites, 1500),
           result: null, question: null, answer: null, feedback: null, decision: null, snoozeUntil: null, events: [], createdAt: now(),
-        }, 'proposer', ctx.actorLabel, '')
+        }, 'proposer', ctx.actorLabel, ''))
         if (!m.title || !m.plan || !m.deliverable) throw new Error('Titre, plan et livrable sont obligatoires.')
         s.agentMissions = [...missions, m]
         return missionView(m, s, true)
@@ -306,13 +329,13 @@ export const MISSION_TOOLS = [
   },
   {
     name: 'lister_missions',
-    description: "Liste les missions d'agents. Sans filtre : les missions actives. « approuvee » = accord donné par l'utilisateur, à démarrer.",
-    inputSchema: { type: 'object', properties: { status: { type: 'string', enum: Object.keys(MISSION_STATUS) }, mes_missions: { type: 'boolean', description: 'Seulement celles de cet agent' } } },
+    description: "Liste les missions d'agents. Sans filtre : les missions actives. « approuvee » = accord donné, à démarrer. « a_prendre » = mission sans agent : la première à la démarrer la prend.",
+    inputSchema: { type: 'object', properties: { status: { type: 'string', enum: Object.keys(MISSION_STATUS) }, mes_missions: { type: 'boolean', description: 'Seulement celles de cet agent et celles à prendre' } } },
     async run(args, ctx) {
       const { state } = await readState(ctx)
       const t = now()
       return (state.agentMissions || [])
-        .filter(m => (args.status ? m.status === args.status : ACTIVE_STATUS.includes(m.status)) && (!args.mes_missions || m.agent === ctx.actorLabel))
+        .filter(m => (args.status ? m.status === args.status : ACTIVE_STATUS.includes(m.status)) && (!args.mes_missions || !m.agent || m.agent === ctx.actorLabel))
         .map(m => ({ ...missionView(m, state), ...(isSnoozed(m, t) ? { reportee: true } : {}) }))
     },
   },
@@ -328,13 +351,14 @@ export const MISSION_TOOLS = [
   {
     name: 'demarrer_mission',
     writes: true,
-    description: "Démarre une mission. Possible uniquement si l'utilisateur l'a approuvée dans le Cockpit.",
+    description: "Démarre une mission. Possible uniquement si elle est approuvée. Une mission « a_prendre » devient la tienne. Lis ensuite « lire_dossier_client » si elle porte sur un client.",
     inputSchema: { type: 'object', required: ['id'], properties: { id: ID } },
     async run(args, ctx) {
       return mutateState(ctx, s => {
         const m = findById(s.agentMissions, args.id, 'Mission')
-        assertAgentOwns(m, ctx)
-        Object.assign(m, applyTransition(m, 'demarrer', { actor: ctx.actorLabel }))
+        assertNotPaused(s)
+        if (m.agent) assertAgentOwns(m, ctx)
+        Object.assign(m, applyTransition(m, 'demarrer', { actor: ctx.actorLabel }), { agent: ctx.actorLabel })
         return missionView(m, s, true)
       })
     },
@@ -381,7 +405,7 @@ export const MISSION_TOOLS = [
         fichiers: { type: 'array', items: { type: 'string' }, description: 'Chemins des fichiers produits.' },
         liens: { type: 'array', items: { type: 'string' }, description: 'URL utiles (PR, préversion, document).' },
         preuves: { type: 'string', description: 'Sources, contrôles effectués et leur résultat.' },
-        limites: { type: 'string', description: 'Ce qui n’a pas été vérifié ou reste incertain.' },
+        limites: { type: 'string', description: 'Ce qui n’a pas été vérifié ou reste incertain.' }, ...COST,
       },
     },
     async run(args, ctx) {
@@ -394,6 +418,9 @@ export const MISSION_TOOLS = [
           evidence: str(args.preuves, 3000), limits: str(args.limites, 2000), deliveredAt: now(),
         }
         next.feedback = null
+        // Après une correction, le coût s'ajoute à celui de la première livraison.
+        const cost = costFrom(args)
+        if (cost) next.cost = { ...cost, eur: cost.eur === null ? m.cost?.eur ?? null : (m.cost?.eur || 0) + cost.eur, tokens: cost.tokens === null ? m.cost?.tokens ?? null : (m.cost?.tokens || 0) + cost.tokens }
         Object.assign(m, next)
         return missionView(m, s, true)
       })

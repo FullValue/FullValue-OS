@@ -1,7 +1,7 @@
 // Réponses de l'utilisateur à une mission d'agent par message (Telegram) : « OUI a1b2 », « NON a1b2 trop cher »,
 // « PLUS TARD a1b2 », « JAMAIS a1b2 », « REP a1b2 la Suisse romande ». Logique pure, partagée et testable.
 // Seul le webhook Telegram, après vérification de son secret et du chat relié, appelle applyOwnerCommand.
-import { applyTransition, withEvent, MISSION_STATUS } from './missions.js'
+import { applyTransition, withEvent, agentName, MISSION_STATUS } from './missions.js'
 
 const VERB = /^(oui|non|jamais|plus tard|plustard|tard|r[ée]p(?:onse|ondre)?)(?![a-zà-ÿ0-9])[\s:,.!-]*/i
 const SNOOZE_DAYS = 3
@@ -61,7 +61,7 @@ export function applyOwnerCommand(s, cmd, replyCode = null, now = new Date().toI
   switch (cmd.verb) {
     case 'oui':
       Object.assign(m, applyTransition(m, 'approuver', opts))
-      return { changed: true, reply: `✅ Approuvée : « ${m.title} ». ${m.agent} la démarre à son prochain passage.` }
+      return { changed: true, reply: `✅ Approuvée : « ${m.title} ». ${agentName(m)} la démarre à son prochain passage.` }
     case 'non':
       Object.assign(m, applyTransition(m, 'refuser', opts))
       return { changed: true, reply: `🚫 Refusée : « ${m.title} ».` }

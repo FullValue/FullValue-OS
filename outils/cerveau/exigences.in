@@ -1,0 +1,8 @@
+# Versions du calcul TRIBE v2. Après modification :
+#   uv pip compile exigences.in -o exigences.txt --python-version 3.12 --universal && python3 -I construire_carnet.py
+tribev2 @ git+https://github.com/facebookresearch/tribev2.git@af58661791a351a448a489042a28f6c37e1c14b7
+# Au-delà de la version 5.0, transformers rend la dernière couche de V-JEPA 2 avant sa mise à l'échelle : le modèle de Meta
+# reçoit alors d'autres valeurs, sans aucune erreur. Vérifié le 25 décembre 2026 (4.53, 4.57.6 et 5.0.0 identiques ; 5.4.0 et suivantes non).
+transformers==4.57.6
+# Absent des dépendances de Meta, mais nécessaire pour charger Llama en 16 bits sur un GPU de 16 Go.
+accelerate

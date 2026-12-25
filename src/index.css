@@ -43,6 +43,7 @@
   --active-bg: #242426;
   --active-text: #ffffff;
   --accent: #1f4fd1;
+  --serie-b: #c2571a;
   --accent-text-mix: 42%;
   --accent-hover: #1a43b3;
   --on-accent: #ffffff;
@@ -92,6 +93,7 @@
   --active-bg: #e5e5ea;
   --active-text: #1d1d1f;
   --accent: #3b6ff0;
+  --serie-b: #d9702e;
   --accent-text-mix: 80%;
   --accent-hover: #5b87ff;
   --on-accent: #ffffff;
@@ -136,6 +138,7 @@ html[data-arc="winter"] {
   --active-bg: #e5edff;
   --active-text: #0a1a3f;
   --accent: #5b87ff;
+  --serie-b: #d9702e;
   --accent-hover: #7aa2ff;
   --ring: rgba(147,180,255,0.6);
   --brand-700: #5b87ff; --brand-500: #7aa2ff; --brand-300: #bcd0ff; --brand-100: #1b2b55;

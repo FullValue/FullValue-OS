@@ -1,6 +1,6 @@
 // Studio Créatif : veille des créas concurrentes, assets et montages.
 // Connecteurs prévus (affichés ici, branchés ensuite) : Kie.ai, Claude via MCP, Gemini, Meta Ad Library.
-import { useMemo, useState } from 'react'
+import { Suspense, useMemo, useState } from 'react'
 import { Clapperboard, Plus, Plug } from 'lucide-react'
 import { useStore } from '@/store/useStore'
 import { STUDIO_CONNECTORS, veilleStats } from '@/lib/studio'
@@ -8,7 +8,11 @@ import Veille from '@/components/studio/Veille'
 import Assets from '@/components/studio/Assets'
 import Montages from '@/components/studio/Montages'
 import Chaine from '@/components/studio/Chaine'
+import { lazyPage } from '@/lib/lazyPage'
 import { KiePoller } from '@/components/studio/KieGenerate'
+
+// La 3D est lourde : chargée seulement quand on ouvre l'onglet.
+const Cerveau = lazyPage(() => import('@/components/studio/Cerveau'))
 
 const TABS = [
   { id: 'chaine', label: 'Contenus', add: 'Nouvelle idée' },
@@ -16,6 +20,7 @@ const TABS = [
   { id: 'angles', label: 'Angles', add: 'Ajouter une créa' },
   { id: 'assets', label: 'Assets', add: 'Ajouter un asset' },
   { id: 'montages', label: 'Montages', add: 'Nouveau montage' },
+  { id: 'cerveau', label: 'Cerveau', add: 'Nouvelle analyse' },
 ]
 
 export default function StudioCreatif() {
@@ -62,25 +67,6 @@ export default function StudioCreatif() {
         </button>
       </header>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
-        {stats.map(([label, value]) => (
-          <div key={label} className="rounded-[20px] bg-[var(--bg-card)] px-4 py-3 shadow-[var(--shadow-card)]">
-            <p className="text-[24px] font-semibold tabular-nums text-[var(--text-primary)]">{value}</p>
-            <p className="text-[12px] text-[var(--text-tertiary)]">{label}</p>
-          </div>
-        ))}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2 rounded-[20px] bg-[var(--bg-sidebar)] px-4 py-3">
-        <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--text-secondary)]"><Plug size={13} /> Connecteurs</span>
-        {STUDIO_CONNECTORS.map(c => (
-          <span key={c.id} title={c.role} className="flex items-center gap-1.5 rounded-full bg-[var(--bg-card)] px-3 py-1 text-[12px] text-[var(--text-secondary)] shadow-[var(--shadow-card)]">
-            <span className="h-1.5 w-1.5 rounded-full" style={{ background: c.live ? 'var(--green-solid, #22a06b)' : 'var(--text-tertiary)', opacity: c.live ? 1 : 0.6 }} /> {c.name}
-            <span className="hidden text-[var(--text-tertiary)] md:inline">· {c.live ? 'connecté' : 'à brancher'}</span>
-          </span>
-        ))}
-      </div>
-
       <div className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-[var(--bg-sidebar)] p-1">
         {TABS.map(t => (
           <button key={t.id} type="button" onClick={() => { setTab(t.id); setAdding(false) }}
@@ -90,11 +76,39 @@ export default function StudioCreatif() {
         ))}
       </div>
 
+      {tab !== 'cerveau' && (
+        <>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
+            {stats.map(([label, value]) => (
+              <div key={label} className="rounded-[20px] bg-[var(--bg-card)] px-4 py-3 shadow-[var(--shadow-card)]">
+                <p className="text-[24px] font-semibold tabular-nums text-[var(--text-primary)]">{value}</p>
+                <p className="text-[12px] text-[var(--text-tertiary)]">{label}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 rounded-[20px] bg-[var(--bg-sidebar)] px-4 py-3">
+            <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--text-secondary)]"><Plug size={13} /> Connecteurs</span>
+            {STUDIO_CONNECTORS.map(c => (
+              <span key={c.id} title={c.role} className="flex items-center gap-1.5 rounded-full bg-[var(--bg-card)] px-3 py-1 text-[12px] text-[var(--text-secondary)] shadow-[var(--shadow-card)]">
+                <span className="h-1.5 w-1.5 rounded-full" style={{ background: c.live ? 'var(--green-solid, #22a06b)' : 'var(--text-tertiary)', opacity: c.live ? 1 : 0.6 }} /> {c.name}
+                <span className="hidden text-[var(--text-tertiary)] md:inline">· {c.live ? 'connecté' : 'à brancher'}</span>
+              </span>
+            ))}
+          </div>
+        </>
+      )}
+
       {tab === 'chaine' && <Chaine adding={adding} setAdding={setAdding} />}
       {(tab === 'library' || tab === 'angles') && <Veille view={tab} adding={adding} setAdding={setAdding} />}
       {tab === 'assets' && <Assets adding={adding} setAdding={setAdding} onAddToMontage={addToMontage} generating={generating} setGenerating={setGenerating} />}
       <KiePoller />
       {tab === 'montages' && <Montages adding={adding} setAdding={setAdding} openId={montageOpen} setOpenId={setMontageOpen} />}
+      {tab === 'cerveau' && (
+        <Suspense fallback={<p className="py-16 text-center text-sm text-[var(--text-tertiary)]">Chargement…</p>}>
+          <Cerveau adding={adding} setAdding={setAdding} />
+        </Suspense>
+      )}
     </div>
   )
 }

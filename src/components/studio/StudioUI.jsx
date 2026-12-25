@@ -1,5 +1,6 @@
 // Briques d'interface du Studio Créatif : fenêtre, panneau latéral, aperçu média, pastilles.
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Film, Image as ImageIcon, Link2, Music, FileText, Upload, X } from 'lucide-react'
 import { useMediaUrl, kindFromMime, FIELD } from '@/lib/studio'
 
@@ -25,10 +26,11 @@ function useEscape(onClose) {
   }, [])
 }
 
+// Rendus à la racine de la page : sinon la barre du haut et le menu passent devant et cachent « Fermer ».
 export function Modal({ title, onClose, children, width = 'max-w-lg' }) {
   useEscape(onClose)
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(15,15,18,0.45)', backdropFilter: 'blur(6px)' }} onClick={onClose}>
+  return createPortal(
+    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" style={{ background: 'rgba(15,15,18,0.45)', backdropFilter: 'blur(6px)' }} onClick={onClose}>
       <div className={`max-h-[90vh] w-full ${width} space-y-4 overflow-y-auto rounded-3xl bg-[var(--bg-surface)] p-6`} style={{ boxShadow: '0 16px 48px rgba(0,0,0,0.16)' }} onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h2 className="text-[18px] font-semibold text-[var(--text-primary)]">{title}</h2>
@@ -36,18 +38,20 @@ export function Modal({ title, onClose, children, width = 'max-w-lg' }) {
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
 export function SidePanel({ onClose, children }) {
   useEscape(onClose)
-  return (
-    <div className="fixed inset-0 z-50 flex justify-end" style={{ background: 'rgba(15,15,18,0.35)', backdropFilter: 'blur(3px)' }} onClick={onClose}>
+  return createPortal(
+    <div className="fixed inset-0 z-[80] flex justify-end" style={{ background: 'rgba(15,15,18,0.35)', backdropFilter: 'blur(3px)' }} onClick={onClose}>
       <aside className="h-full w-full max-w-2xl space-y-5 overflow-y-auto bg-[var(--bg-surface)] p-6 animate-sheetIn" style={{ boxShadow: '-4px 0 48px rgba(0,0,0,0.12)' }} onClick={e => e.stopPropagation()}>
         {children}
       </aside>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

@@ -37,6 +37,7 @@ import { CloudSyncProvider } from '@/contexts/CloudSyncContext'
 import Journee from '@/components/views/Journee'
 import AppointmentReminders from '@/components/AppointmentReminders'
 import AgentNotifications from '@/components/AgentNotifications'
+import RecipeNotifications from '@/components/RecipeNotifications'
 import AssistantDock from '@/components/assistant/AssistantDock'
 import { timerClock } from '@/lib/timerClock'
 import { lazyPage } from '@/lib/lazyPage'
@@ -66,6 +67,7 @@ const Trophees = lazyPage(() => import('@/components/views/Trophees'))
 const StudioCreatif = lazyPage(() => import('@/components/views/StudioCreatif'))
 const EtsySourcing = lazyPage(() => import('@/components/views/EtsySourcing'))
 const Agents = lazyPage(() => import('@/components/views/Agents'))
+const QG = lazyPage(() => import('@/components/views/QG'))
 const OpenSpace = lazyPage(() => import('@/components/views/OpenSpace'))
 const Ascension = lazyPage(() => import('@/components/views/Ascension'))
 
@@ -370,6 +372,7 @@ function AppInner() {
     }
     switch (activePage) {
       case 'journee':    return <Journee onStartTask={quickStart} onNavigate={setActivePage} timer={timer} />
+      case 'qg':         return <QG onNavigate={setActivePage} />
       case 'inbox':      return <Inbox onNavigate={setActivePage} />
       case 'calendrier': return <Calendrier />
       case 'rendez-vous': return <RendezVous />
@@ -506,6 +509,7 @@ function AppInner() {
       <CheckinOverlay />
       <AppointmentReminders onNavigate={setActivePage} />
       <AgentNotifications onNavigate={setActivePage} />
+      <RecipeNotifications onNavigate={setActivePage} />
       <AssistantDock activePage={activePage} onNavigate={setActivePage} />
       <WeeklyWrapped />
       <WinterArcLayer />

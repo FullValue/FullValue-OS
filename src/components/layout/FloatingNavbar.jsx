@@ -5,7 +5,7 @@ import {
   BookOpen, GraduationCap,
   Users, LayoutDashboard, ChevronDown, LogOut, HardDrive, Plug, Flame,
   Pencil, Trash2, Check, X, Plus, Menu, Building2, ClipboardCheck, Repeat, Target, KanbanSquare, Receipt, Trophy, Mountain, Clapperboard, ShoppingBag,
-  Bot, ChevronLeft, Search, FolderPlus, Mic, Sparkles } from 'lucide-react'
+  Bot, Landmark, ChevronLeft, Search, FolderPlus, Mic, Sparkles } from 'lucide-react'
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -43,6 +43,7 @@ const NAV_GROUPS = [
   {
     label: 'Piloter',
     items: [
+      { id: 'qg',         label: 'QG',          Icon: Landmark },
       { id: 'open-space', label: 'Open space',  Icon: Building2 },
       { id: 'ascension',  label: 'Ascension',   Icon: Mountain },
       { id: 'studio',     label: 'Studio Créatif', Icon: Clapperboard },

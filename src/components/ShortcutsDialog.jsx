@@ -29,6 +29,7 @@ const GROUPS = [
       { keys: ['G', 'O'], label: 'Open space 3D' },
       { keys: ['G', 'A'], label: 'Ascension (Winter Arc)' },
       { keys: ['G', 'E'], label: 'Studio Créatif' },
+      { keys: ['G', 'Q'], label: 'QG' },
       { keys: ['G', 'H'], label: 'Revue hebdo' },
     ],
   },

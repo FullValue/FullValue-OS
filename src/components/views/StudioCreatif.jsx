@@ -7,9 +7,11 @@ import { STUDIO_CONNECTORS, veilleStats } from '@/lib/studio'
 import Veille from '@/components/studio/Veille'
 import Assets from '@/components/studio/Assets'
 import Montages from '@/components/studio/Montages'
+import Chaine from '@/components/studio/Chaine'
 import { KiePoller } from '@/components/studio/KieGenerate'
 
 const TABS = [
+  { id: 'chaine', label: 'Contenus', add: 'Nouvelle idée' },
   { id: 'library', label: 'Veille', add: 'Ajouter une créa' },
   { id: 'angles', label: 'Angles', add: 'Ajouter une créa' },
   { id: 'assets', label: 'Assets', add: 'Ajouter un asset' },
@@ -18,7 +20,7 @@ const TABS = [
 
 export default function StudioCreatif() {
   const { state, dispatch } = useStore()
-  const [tab, setTab] = useState('library')
+  const [tab, setTab] = useState('chaine')
   const [adding, setAdding] = useState(false)
   const [montageOpen, setMontageOpen] = useState(null)
   const [generating, setGenerating] = useState(false)
@@ -34,6 +36,7 @@ export default function StudioCreatif() {
   }
 
   const stats = [
+    ['Contenus à valider', (state.contents || []).filter(c => c.stage === 'validation').length],
     ['Créas en veille', creatives.length],
     ['À arbitrer', todo],
     ['À dupliquer', dup],
@@ -51,7 +54,7 @@ export default function StudioCreatif() {
         <div className="min-w-[240px] flex-1">
           <h1 className="text-[34px] font-semibold leading-tight tracking-tight text-[var(--text-primary)]">Studio Créatif</h1>
           <p className="mt-1 max-w-2xl text-sm text-[var(--text-tertiary)]">
-            La veille des créas concurrentes, tes assets et tes montages, au même endroit. Les IA viendront s’y brancher pour générer, analyser et monter.
+            Tes contenus de l’idée à la publication, avec la veille des créas concurrentes, tes assets et tes montages. Les agents préparent, tu valides.
           </p>
         </div>
         <button type="button" onClick={() => setAdding(true)} className="flex items-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2.5 text-[14px] font-semibold text-white shadow-[var(--shadow-card)]">
@@ -59,7 +62,7 @@ export default function StudioCreatif() {
         </button>
       </header>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
         {stats.map(([label, value]) => (
           <div key={label} className="rounded-[20px] bg-[var(--bg-card)] px-4 py-3 shadow-[var(--shadow-card)]">
             <p className="text-[24px] font-semibold tabular-nums text-[var(--text-primary)]">{value}</p>
@@ -78,7 +81,7 @@ export default function StudioCreatif() {
         ))}
       </div>
 
-      <div className="inline-flex gap-1 rounded-full bg-[var(--bg-sidebar)] p-1">
+      <div className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-[var(--bg-sidebar)] p-1">
         {TABS.map(t => (
           <button key={t.id} type="button" onClick={() => { setTab(t.id); setAdding(false) }}
             className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${tab === t.id ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-[var(--shadow-card)]' : 'text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]'}`}>
@@ -87,6 +90,7 @@ export default function StudioCreatif() {
         ))}
       </div>
 
+      {tab === 'chaine' && <Chaine adding={adding} setAdding={setAdding} />}
       {(tab === 'library' || tab === 'angles') && <Veille view={tab} adding={adding} setAdding={setAdding} />}
       {tab === 'assets' && <Assets adding={adding} setAdding={setAdding} onAddToMontage={addToMontage} generating={generating} setGenerating={setGenerating} />}
       <KiePoller />

@@ -4,9 +4,10 @@ import { useState, useRef, useEffect } from 'react'
 import {
   Plus, Kanban, FileText, Paperclip,
   Receipt, Trash2, Archive, Check, X, ExternalLink,
-  Zap, Play, CalendarDays, MessagesSquare, Pencil, ArchiveRestore,
+  Zap, Play, CalendarDays, MessagesSquare, Pencil, ArchiveRestore, Brain,
 } from 'lucide-react'
 import ClientLinks from '@/components/clients/ClientLinks'
+import ClientMemory from '@/components/clients/ClientMemory'
 import { FilTab, ContactsEditor, NextActionCard } from '@/components/clients/ClientCrm'
 import { cleanContacts, lastContactAt, CLIENT_COLORS } from '@/lib/crm'
 import ColorPicker from '@/components/clients/ColorPicker'
@@ -48,6 +49,7 @@ const ACTIVITY_TYPES = ['E-commerce', 'Service B2B', 'Santé', 'Restauration', '
 
 const CLIENT_TABS = [
   { id: 'fil', label: 'Fil', Icon: MessagesSquare },
+  { id: 'memoire', label: 'Mémoire', Icon: Brain },
   { id: 'taches', label: 'Tâches', Icon: Kanban },
   { id: 'docs', label: 'Docs et notes', Icon: Paperclip },
   { id: 'factures', label: 'Factures', Icon: Receipt },
@@ -486,6 +488,8 @@ function HubTab({ client, accent }) {
 // ─── Client Form ──────────────────────────────────────────────────────────────
 
 function ClientForm({ initial = {}, onSubmit, onClose }) {
+  const { state } = useStore()
+  const [projectId, setProjectId] = useState(initial.projectId || (initial.id ? '' : state.projects[0]?.id || ''))
   const [name, setName] = useState(initial.name || '')
   const [shortName, setShortName] = useState(initial.shortName || '')
   const [city, setCity] = useState(initial.city || '')
@@ -498,7 +502,7 @@ function ClientForm({ initial = {}, onSubmit, onClose }) {
   function handleSubmit(e) {
     e.preventDefault()
     if (!name.trim()) return
-    onSubmit({ name: name.trim(), shortName: shortName.trim(), city: city.trim(), activityType, status, startDate: startDate || localDateStr(), accentColor, contacts: cleanContacts(contacts) })
+    onSubmit({ name: name.trim(), shortName: shortName.trim(), city: city.trim(), activityType, status, projectId: projectId || null, startDate: startDate || localDateStr(), accentColor, contacts: cleanContacts(contacts) })
   }
 
   return (
@@ -534,6 +538,13 @@ function ClientForm({ initial = {}, onSubmit, onClose }) {
         </div>
       </div>
       <div>
+        <Label>Entreprise</Label>
+        <NativeSelect value={projectId} onChange={e => setProjectId(e.target.value)}>
+          <option value="">— Aucune —</option>
+          {state.projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </NativeSelect>
+      </div>
+      <div>
         <Label className="mb-2">Interlocuteurs</Label>
         <ContactsEditor value={contacts} onChange={setContacts} />
       </div>
@@ -561,7 +572,7 @@ function ClientSettingsDrawer({ client, onClose }) {
   const { state, dispatch } = useStore()
   const [confirmDelete, setConfirmDelete] = useState(false)
 
-  const linked = ['clientNotes', 'clientDocuments', 'clientInvoices', 'appointments', 'clientInteractions']
+  const linked = ['clientNotes', 'clientDocuments', 'clientInvoices', 'appointments', 'clientInteractions', 'clientMemories']
     .reduce((n, k) => n + (state[k] || []).filter(x => x.clientId === client.id).length, 0)
 
   function restoreClient() {
@@ -584,6 +595,7 @@ function ClientSettingsDrawer({ client, onClose }) {
       clientInvoices: state.clientInvoices.filter(i => i.clientId === client.id),
       appointments: state.appointments.filter(a => a.clientId === client.id),
       clientInteractions: (state.clientInteractions || []).filter(i => i.clientId === client.id),
+      clientMemories: (state.clientMemories || []).filter(m => m.clientId === client.id),
     }
     dispatch({ type: 'DELETE_CLIENT', payload: client.id })
     onClose()
@@ -610,7 +622,7 @@ function ClientSettingsDrawer({ client, onClose }) {
         {confirmDelete ? (
           <div className="space-y-2 rounded-xl p-3" style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.25)' }}>
             <p className="text-xs text-[var(--text-secondary)]">
-              Supprimer « {client.name} » avec {linked} élément{linked > 1 ? 's' : ''} lié{linked > 1 ? 's' : ''} (notes, documents, factures, rendez-vous, échanges) ? Ses tâches restent, sans client. Tu pourras annuler quelques secondes.
+              Supprimer « {client.name} » avec {linked} élément{linked > 1 ? 's' : ''} lié{linked > 1 ? 's' : ''} (notes, documents, factures, rendez-vous, échanges, mémoire) ? Ses tâches restent, sans client. Tu pourras annuler quelques secondes.
             </p>
             <div className="flex gap-2">
               <Button variant="danger" size="sm" onClick={deleteClient}>Supprimer</Button>
@@ -718,6 +730,7 @@ function ClientDashboard({ client, onStartTask }) {
       {/* Tab content */}
       <div className="flex-1 max-w-5xl mx-auto w-full">
         {activeTab === 'fil' && <FilTab client={client} accent={accent} />}
+        {activeTab === 'memoire' && <ClientMemory client={client} />}
         {activeTab === 'taches' && (
           <div className="p-4">
             <ViewContainer

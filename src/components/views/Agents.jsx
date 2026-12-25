@@ -3,17 +3,23 @@
 import { useMemo, useState } from 'react'
 import { Bot, Check, X, Clock, Ban, MessageCircleQuestion, PackageCheck, RotateCcw, Play, ExternalLink, ChevronDown, FileText, Hourglass } from 'lucide-react'
 import { useStore } from '@/store/useStore'
-import { MISSION_TYPES, MISSION_STATUS, applyTransition, isSnoozed, needsHuman } from '@/lib/missions'
+import { MISSION_TYPES, MISSION_STATUS, agentName, applyTransition, isSnoozed, needsHuman } from '@/lib/missions'
 import { timeAgo } from '@/lib/priorities'
 import { toast } from '@/lib/toast'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { EmptyState } from '@/components/ui/empty-state'
+import ControlRoom from '@/components/agents/ControlRoom'
+import Autonomy from '@/components/agents/Autonomy'
+import Recipes from '@/components/agents/Recipes'
+import { RULE_ACTOR, globalRule } from '@/lib/autonomy'
 
 const TITLE = 'text-[34px] font-semibold leading-tight tracking-tight text-[var(--text-primary)]'
 const LABEL = 'text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-tertiary)]'
 const ME = 'me'
+const TABS = [['missions', 'Missions'], ['controle', 'Salle de contrôle'], ['autonomie', 'Autonomie'], ['recettes', 'Recettes']]
+const actorName = a => (a === ME ? 'Toi' : a === RULE_ACTOR ? 'Ta règle' : a)
 
 const TONES = {
   proposee: { bg: 'var(--brand-100)', color: 'var(--accent)' },
@@ -54,7 +60,7 @@ function useMissionActions() {
     }
   }
   return {
-    approve: (m, note) => run(m, 'approuver', note) && toast.success('Mission approuvée', { description: `${m.agent} la démarrera à son prochain passage.` }),
+    approve: (m, note) => run(m, 'approuver', note) && toast.success('Mission approuvée', { description: `${agentName(m)} la démarrera à son prochain passage.` }),
     refuse: (m, note) => run(m, 'refuser', note) && toast('Mission refusée'),
     never: m => {
       if (!run(m, 'refuser', 'Ne plus proposer cette tâche.')) return
@@ -97,7 +103,7 @@ function MissionCard({ mission, actions }) {
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
             <Pill status={mission.status}>{snoozed ? 'Reportée' : MISSION_STATUS[mission.status]}</Pill>
-            <span className="text-[11px] font-medium text-[var(--text-tertiary)]">{MISSION_TYPES[mission.type] || mission.type} · {mission.agent} · {timeAgo(new Date(mission.updatedAt || mission.createdAt).getTime())}</span>
+            <span className="text-[11px] font-medium text-[var(--text-tertiary)]">{MISSION_TYPES[mission.type] || mission.type} · {mission.agent || 'Recette'} · {timeAgo(new Date(mission.updatedAt || mission.createdAt).getTime())}</span>
           </span>
           <span className="mt-1 block text-[15px] font-semibold leading-snug text-[var(--text-primary)]">{mission.title}</span>
           <span className="mt-0.5 block text-xs text-[var(--text-tertiary)]">
@@ -186,7 +192,7 @@ function MissionCard({ mission, actions }) {
 
           {mission.status === 'approuvee' && (
             <div className="flex flex-wrap items-center gap-2">
-              <p className="flex items-center gap-1.5 text-sm text-[var(--text-secondary)]"><Hourglass size={14} /> En attente du prochain passage de {mission.agent}.</p>
+              <p className="flex items-center gap-1.5 text-sm text-[var(--text-secondary)]"><Hourglass size={14} /> {mission.agent ? `En attente du prochain passage de ${mission.agent}.` : 'Le premier agent libre la prendra.'}</p>
               <Button size="sm" variant="ghost" onClick={() => actions.refuse(mission, 'Accord retiré avant le démarrage.')}><X size={14} /> Retirer mon accord</Button>
             </div>
           )}
@@ -198,7 +204,7 @@ function MissionCard({ mission, actions }) {
                 {mission.events.map((e, i) => (
                   <li key={`${e.at}-${i}`} className="flex gap-2">
                     <span className="shrink-0 font-mono">{new Date(e.at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
-                    <span className="min-w-0 break-words"><span className="font-semibold">{e.actor === ME ? 'Toi' : e.actor}</span> · {e.type}{e.text ? ` : ${e.text}` : ''}</span>
+                    <span className="min-w-0 break-words"><span className="font-semibold">{actorName(e.actor)}</span> · {e.type}{e.text ? ` : ${e.text}` : ''}</span>
                   </li>
                 ))}
               </ul>
@@ -226,6 +232,8 @@ function Section({ title, hint, missions, actions }) {
 export default function Agents({ onNavigate }) {
   const { state } = useStore()
   const actions = useMissionActions()
+  const [tab, setTab] = useState('missions')
+  const { paused } = globalRule(state.agentRules)
   const groups = useMemo(() => {
     const all = [...(state.agentMissions || [])].sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))
     const todo = needsHuman(all)
@@ -245,7 +253,7 @@ export default function Agents({ onNavigate }) {
         <div>
           <h1 className={TITLE}>Agents</h1>
           <p className="mt-1 max-w-2xl text-sm text-[var(--text-secondary)]">
-            Les agents lisent tes tâches et tes dossiers clients, puis proposent de s'en charger. Rien ne démarre sans ton accord, et chaque livraison reste un brouillon jusqu'à ta validation.
+            Les agents lisent tes tâches et tes dossiers clients, puis proposent de s'en charger. Tu décides de ce qu'ils peuvent lancer seuls, et chaque livraison reste un brouillon jusqu'à ta validation.
           </p>
         </div>
         <div className="flex flex-col items-end gap-1">
@@ -254,18 +262,33 @@ export default function Agents({ onNavigate }) {
         </div>
       </header>
 
-      {groups.total === 0 && (
-        <EmptyState
-          icon={Bot}
-          title="Aucune mission pour l'instant"
-          description="Quand un agent connecté au Cockpit proposera de prendre une tâche, sa proposition apparaîtra ici avec son plan, son livrable et ce qu'il lui manque."
-        />
-      )}
+      <div className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-[var(--bg-sidebar)] p-1" role="tablist" aria-label="Agents">
+        {TABS.map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
+            className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors ${tab === id ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-[var(--shadow-card)]' : 'text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]'}`}>
+            {label}{id === 'missions' && groups.todo.length > 0 && <span className="ml-1.5 text-[var(--accent)]">{groups.todo.length}</span>}
+          </button>
+        ))}
+      </div>
 
-      <Section title="À décider" hint="Propositions, questions et livraisons qui attendent ta réponse." missions={groups.todo} actions={actions} />
-      <Section title="En cours" hint="Missions approuvées : en attente de démarrage ou en train d'être réalisées." missions={groups.running} actions={actions} />
-      <Section title="Reportées" missions={groups.snoozed} actions={actions} />
-      <Section title="Historique" missions={groups.done} actions={actions} />
+      {tab === 'controle' && <ControlRoom />}
+      {tab === 'autonomie' && <Autonomy />}
+      {tab === 'recettes' && <Recipes />}
+      {tab === 'missions' && <>
+        {paused && <p className="rounded-2xl p-4 text-sm font-medium" style={{ background: 'var(--red-bg)', color: 'var(--red-deep)' }}>Les agents sont en pause : une mission approuvée ne partira qu’après la reprise, dans la salle de contrôle.</p>}
+        {groups.total === 0 && (
+          <EmptyState
+            icon={Bot}
+            title="Aucune mission pour l'instant"
+            description="Quand un agent connecté au Cockpit proposera de prendre une tâche, sa proposition apparaîtra ici avec son plan, son livrable et ce qu'il lui manque."
+          />
+        )}
+
+        <Section title="À décider" hint="Propositions, questions et livraisons qui attendent ta réponse." missions={groups.todo} actions={actions} />
+        <Section title="En cours" hint="Missions approuvées : en attente de démarrage ou en train d'être réalisées." missions={groups.running} actions={actions} />
+        <Section title="Reportées" missions={groups.snoozed} actions={actions} />
+        <Section title="Historique" missions={groups.done} actions={actions} />
+      </>}
     </div>
   )
 }

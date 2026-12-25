@@ -8,7 +8,7 @@ import { toast } from '@/lib/toast'
 
 const KEY = 'cockpit:agent-notified'
 const TEXT = {
-  proposee: m => [`${m.agent} propose une mission`, m.title],
+  proposee: m => [`${m.agent || 'Une recette'} propose une mission`, m.title],
   question: m => [`${m.agent} a une question`, m.question || m.title],
   a_valider: m => [`${m.agent} a livré`, m.title],
 }

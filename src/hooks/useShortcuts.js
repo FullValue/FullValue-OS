@@ -15,6 +15,7 @@ const GO_MAP = {
   o: 'open-space',
   a: 'ascension',
   e: 'studio',
+  q: 'qg',
   h: 'revue',
 }
 

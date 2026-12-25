@@ -8,4 +8,4 @@ React 19 + Vite, Supabase, fonctions Vercel. Interface et commentaires en franç
 - La logique métier va dans `src/lib/`, sans React, avec des imports relatifs en `.js` : le serveur MCP l'utilise aussi.
 - Un nouveau champ de l'état se déclare dans `INITIAL_STATE`, `loadState` et `HYDRATE_STATE` (`src/store/useStore.jsx`).
 - Aucun secret dans un fichier versionné. Contrôles automatiques : `pre-commit install`.
-- Repères : `docs/QG.md`, `docs/AGENTS_MISSIONS.md`, `agents/uly/README.md`.
+- Repères : `docs/QG.md`, `docs/CERVEAU.md`, `docs/AGENTS_MISSIONS.md`, `agents/uly/README.md`.

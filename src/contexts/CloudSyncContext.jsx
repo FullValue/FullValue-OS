@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { useStore } from '@/store/useStore'
 import { useAuth } from '@/contexts/AuthContext'
 import { mergeStates, planInitialSync } from '@/lib/cloudSync'
+import { pushState } from '@/lib/cloudPush'
 import { toast } from '@/lib/toast'
 
 const PUSH_DELAY = 1200
@@ -38,26 +39,38 @@ export function CloudSyncProvider({ children }) {
   const readyRef = useRef(false)       // la synchro initiale est faite : on peut envoyer
   const skipNextRef = useRef(false)    // le prochain changement de state vient du serveur
   const stateRef = useRef(state)
-  const timerRef = useRef(null)
+  const timerRef = useRef(null)       // envoi programmé, pas encore parti
+  const queueRef = useRef(Promise.resolve())
   useEffect(() => { stateRef.current = state })
 
-  async function push(uid, snapshot = stateRef.current) {
-    if (!uid) return
+  // Les envois passent l'un après l'autre : deux envois simultanés se feraient passer pour un conflit.
+  function push(uid, snapshot) {
+    if (!uid) return Promise.resolve()
+    queueRef.current = queueRef.current.then(() => sendState(uid, snapshot || stateRef.current))
+    return queueRef.current
+  }
+
+  async function sendState(uid, snapshot) {
     setStatus('syncing')
-    const { data, error: err } = await supabase
-      .from('user_state')
-      .upsert({ user_id: uid, state: snapshot, client_id: CLIENT_ID, updated_at: new Date().toISOString() })
-      .select('updated_at')
-      .single()
-    if (err) {
+    try {
+      const { updatedAt, sent } = await pushState({
+        db: supabase, userId: uid, clientId: CLIENT_ID, snapshot, lastRemoteAt: readMeta(uid).lastRemoteAt, getLocal: () => stateRef.current,
+        onMerged: merged => {
+          skipNextRef.current = true
+          stateRef.current = merged
+          dispatch({ type: 'HYDRATE_STATE', payload: merged })
+        },
+      })
+      // Une modification faite pendant l'envoi reste à envoyer : son propre envoi est déjà programmé.
+      const pending = stateRef.current !== snapshot && stateRef.current !== sent && timerRef.current !== null
+      writeMeta(uid, { linked: true, dirty: pending, lastRemoteAt: updatedAt })
+      setError(null)
+      setStatus('synced')
+      setLastSyncedAt(new Date())
+    } catch (err) {
       setStatus('offline')
       setError(err.message)
-      return
     }
-    writeMeta(uid, { linked: true, dirty: false, lastRemoteAt: data.updated_at })
-    setError(null)
-    setStatus('synced')
-    setLastSyncedAt(new Date())
   }
 
   function adopt(remote, uid) {
@@ -95,7 +108,8 @@ export function CloudSyncProvider({ children }) {
         const merged = mergeStates(local, remote.state)
         skipNextRef.current = true
         dispatch({ type: 'HYDRATE_STATE', payload: merged })
-        writeMeta(userId, { ...meta, linked: true, dirty: true })
+        // La base fait foi à cette date : l'envoi échouera proprement si un agent écrit entre-temps.
+        writeMeta(userId, { ...meta, linked: true, dirty: true, lastRemoteAt: remote.updated_at })
         await push(userId, merged)
         toast.success('Données fusionnées avec ton compte', { description: 'Rien n’a été perdu : une copie de l’état local est gardée dans Données.' })
       } else {
@@ -113,9 +127,9 @@ export function CloudSyncProvider({ children }) {
     if (skipNextRef.current) { skipNextRef.current = false; return }
     writeMeta(userId, { ...readMeta(userId), dirty: true })
     clearTimeout(timerRef.current)
-    timerRef.current = setTimeout(() => push(userId), PUSH_DELAY)
+    timerRef.current = setTimeout(() => { timerRef.current = null; push(userId) }, PUSH_DELAY)
     return () => clearTimeout(timerRef.current)
-  }, [state, userId])
+  }, [state, userId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Changements venus d'un autre appareil, en temps réel
   useEffect(() => {
@@ -130,7 +144,9 @@ export function CloudSyncProvider({ children }) {
           // Des modifs locales pas encore envoyées : on fusionne pour n'en perdre aucune.
           const merged = mergeStates(stateRef.current, row.state)
           skipNextRef.current = true
+          stateRef.current = merged
           dispatch({ type: 'HYDRATE_STATE', payload: merged })
+          writeMeta(userId, { ...readMeta(userId), lastRemoteAt: row.updated_at })
           push(userId, merged)
         } else {
           adopt(row, userId)
@@ -146,7 +162,7 @@ export function CloudSyncProvider({ children }) {
     const onOnline = () => { if (readMeta(userId).dirty) push(userId) }
     window.addEventListener('online', onOnline)
     return () => window.removeEventListener('online', onOnline)
-  }, [userId])
+  }, [userId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <CloudSyncContext.Provider value={{ status: userId ? status : 'local', lastSyncedAt, error, ready: !userId || doneFor === userId, syncNow: () => push(userId) }}>

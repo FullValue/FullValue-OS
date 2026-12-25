@@ -47,6 +47,7 @@ export function checkValue(schema, value, name) {
       return value
     case 'array':
       if (!Array.isArray(value)) fail('liste attendue')
+      if (schema.minItems && value.length < schema.minItems) fail(`${schema.minItems} élément minimum`)
       if (schema.maxItems && value.length > schema.maxItems) fail(`${schema.maxItems} éléments maximum`)
       return value.map((v, i) => checkValue(schema.items, v, `${name}[${i}]`))
     case 'object': {

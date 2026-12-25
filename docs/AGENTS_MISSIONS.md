@@ -1,10 +1,14 @@
 # Agents et missions (OpenClaw, puis Uly)
 
-Le Cockpit sert de plan de contrôle aux agents : ils lisent les tâches et les dossiers clients, **proposent** une mission, et n'agissent qu'après l'accord donné dans la page **Agents**. L'exécuteur est OpenClaw aujourd'hui ; Uly pourra le remplacer sans changer ce modèle.
+Le Cockpit sert de plan de contrôle aux agents : ils lisent les tâches et les dossiers clients, **proposent** une mission, et n'agissent qu'après un accord : celui donné dans la page **Agents**, ou une règle d'autonomie fixée à l'avance par l'humain. Exécuteurs : OpenClaw et Uly (`agents/uly/README.md`).
 
 ## Règle centrale
 
 Seul l'humain, depuis l'app, peut approuver, refuser, répondre à une question et valider une livraison. **Aucun outil MCP ne le permet** (un test le vérifie : `tests/mcp/missions.test.js`). Un agent qui lit un contenu piégé ne peut donc pas s'auto-autoriser.
+
+### Règles d'autonomie
+
+Dans Agents › Autonomie, chaque type de mission est sur « jamais », « proposer » (par défaut) ou « lancer seul ». Une mission ne part seule que si elle est liée à une tâche existante, hors pause générale et sous le plafond du jour (3 par défaut). La livraison reste toujours à valider. Aucun outil MCP ne modifie ces règles (`src/lib/autonomy.js`).
 
 ## Cycle d'une mission
 
@@ -14,6 +18,7 @@ Seul l'humain, depuis l'app, peut approuver, refuser, répondre à une question 
 | `approuvee` | humain | agent : `demarrer_mission` |
 | `en_cours` | agent | agent : `journaliser_mission`, `questionner_mission`, `livrer_mission`, `signaler_echec_mission` |
 | `question` | agent | humain : réponse, retour à `en_cours` |
+| `en_cours`, sans nouvelles depuis 24 h | humain : « Relancer » | retour à `approuvee`, l'agent la reprend |
 | `a_valider` | agent | humain : valider (`terminee`) ou demander des corrections (`approuvee`) |
 
 Garde-fous côté serveur : une seule mission active par tâche, 5 propositions en attente au maximum, une tâche marquée « Jamais » (`task.agentOptOut`) n'est plus proposée, un agent ne peut agir que sur ses propres missions, `livrer_mission` ne termine jamais la tâche liée.
@@ -42,4 +47,6 @@ Créer un jeton dédié dans **Intégrations** (par exemple « OpenClaw »), pui
 ## Limites connues
 
 - Un jeton « complet » donne accès à tous les outils. Donne à chaque agent un profil restreint (`docs/ECOSYSTEME_AGENTS.md`) : `executant` pour OpenClaw, `assistant` pour un assistant personnel.
-- La synchro du navigateur pousse encore le document entier sans condition : un onglet resté ouvert hors ligne peut écraser une écriture d'agent à son retour.
+- Le navigateur n'écrase plus une écriture d'agent : il n'enregistre que si le document n'a pas changé, sinon il relit et fusionne (`src/lib/cloudPush.js`). Si les deux ont modifié **le même élément**, la version la plus récente gagne.
+- Le coût d'une mission est celui que l'agent déclare à la livraison. Le Cockpit ne le mesure pas.
+- Une mission créée par une recette n'a pas d'agent : le premier qui la démarre la prend.

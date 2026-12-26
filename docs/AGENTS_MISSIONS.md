@@ -34,6 +34,10 @@ Garde-fous côté serveur : une seule mission active par tâche, 5 propositions 
 
 Les propositions, questions, livraisons et échecs partent en notification push (`docs/NOTIFICATIONS.md`) et sur Telegram, avec des boutons Oui / Non / Plus tard / Jamais (`docs/TELEGRAM.md`, `server/notify.js`, `src/lib/missionCommands.js`). Ces décisions passent par le webhook Telegram vérifié, jamais par un outil MCP.
 
+## Livrer un texte
+
+`livrer_mission` accepte `contenu` (20 000 caractères) : le texte complet, affiché dans Agents avec un bouton Copier. `fichiers` ne donne que des chemins sur la machine de l'agent.
+
 ## Autres règles
 
 - Une tâche terminée par un agent porte `completedBy` et ne rapporte ni XP ni série (`doneByAgent`). Si l'utilisateur la termine lui-même dans l'app, elle redevient la sienne.
@@ -50,3 +54,10 @@ Créer un jeton dédié dans **Intégrations** (par exemple « OpenClaw »), pui
 - Le navigateur n'écrase plus une écriture d'agent : il n'enregistre que si le document n'a pas changé, sinon il relit et fusionne (`src/lib/cloudPush.js`). Si les deux ont modifié **le même élément**, la version la plus récente gagne.
 - Le coût d'une mission est celui que l'agent déclare à la livraison. Le Cockpit ne le mesure pas.
 - Une mission créée par une recette n'a pas d'agent : le premier qui la démarre la prend.
+
+## Contexte, questions et documents
+
+- `lire_mission` transmet la tâche entière (`contexte_tache`), le projet et ses documents, et tous les échanges passés (`echanges`).
+- `questionner_mission` accepte `questions` : une à cinq, avec `options`, `conseil` et `pourquoi`. Réponse dans Agents, ou par Telegram : `REP a1b2 1a 2c`, `REP a1b2 conseil`, ou du texte libre.
+- Étude (`type: etude`) livrée avec `rapport_dans_uly` : refusée si Marwann n'a pas été interrogé et si `but_cite` ne reprend pas une phrase réellement écrite dans la tâche.
+- Documents d'un projet (`state.projectDocs`, onglet Documents) : `lister_documents_projet`, `lire_document_projet`, `enregistrer_document_projet`. La copie part d'Uly sur un clic de Marwann, jamais d'elle-même.

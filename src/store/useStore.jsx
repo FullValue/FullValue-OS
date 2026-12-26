@@ -83,6 +83,8 @@ const INITIAL_STATE = {
   etsy: { mode: 'demo', shops: [], collections: [], favorites: [], notes: {}, columns: null, observations: [] },
   // Missions d'agents (OpenClaw, Uly) : propositions, accords et livraisons. Voir src/lib/missions.js.
   agentMissions: [],
+  // Études et rapports d'un projet, envoyés depuis Uly (src/lib/documents.js).
+  projectDocs: [],
   // Corbeille des suppressions faites par un agent (outils MCP « supprimer » / « restaurer »).
   agentTrash: [],
   // v9 (QG) : règles d'autonomie des agents (src/lib/autonomy.js), recettes et leurs lancements (src/lib/recipes.js),
@@ -396,6 +398,7 @@ function loadState() {
           creativeAssets: parsed.creativeAssets || [],
           montages: parsed.montages || [],
           agentMissions: parsed.agentMissions || [],
+          projectDocs: parsed.projectDocs || [],
           agentTrash: parsed.agentTrash || [],
           agentRules: parsed.agentRules || [],
           recipes: parsed.recipes || DEFAULT_RECIPES,

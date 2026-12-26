@@ -35,6 +35,14 @@ Avec Uly compilé depuis la source « Cockpit » (`packages/uly-schema/src/trigg
 
 Uly interroge `lister_signaux_agents` toutes les 30 secondes, sans modèle : rien n'est consommé tant que rien n'arrive. En pause générale, aucun signal ; ils reviennent à la reprise. Au plus 10 lancements par heure et par tâche. Les passages planifiés deviennent un simple filet de sécurité.
 
+## De Muse au rapport
+
+1. Muse crée la tâche dans le projet et écrit dans les notes **tout** ce qu'elle sait (20 000 caractères).
+2. Uly la reçoit entière avec la mission (`contexte_tache`, projet, études déjà faites).
+3. S'il hésite sur un point qui change le résultat, il pose une à quatre questions à choix : Cockpit › Agents, ou Telegram (`REP a1b2 1a 2c`, `REP a1b2 conseil`).
+4. Un texte court arrive entier dans le Cockpit. Un rapport reste dans Uly : le Cockpit en reçoit la synthèse.
+5. Uly › Créations › **Envoyer au Cockpit** range une copie dans le projet, onglet Documents. Projet et rubrique sont déjà remplis. Word et Markdown seulement.
+
 ## Depuis le téléphone
 
 - **Cockpit** (application installée) : approuver, répondre, corriger, valider. Uly réagit dans la demi-minute.

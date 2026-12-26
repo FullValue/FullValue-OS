@@ -78,7 +78,7 @@ test('cycle complet : proposer, accord humain, démarrer, question, livrer, vali
   assert.equal(detail.status, 'en_cours')
   assert.equal(detail.reponse_humaine, 'La Suisse romande')
 
-  const livree = await tool('livrer_mission').run({ id: m.id, resume: 'Rapport prêt', fichiers: ['projects/clients/nefsy/seo.md'], liens: ['https://ex.com/pr/1', 'javascript:alert(1)'] }, ctx)
+  const livree = await tool('livrer_mission').run({ id: m.id, resume: 'Rapport prêt', contenu: 'Texte complet du rapport', fichiers: ['projects/clients/nefsy/seo.md'], liens: ['https://ex.com/pr/1', 'javascript:alert(1)'] }, ctx)
   assert.equal(livree.status, 'a_valider')
   assert.deepEqual(livree.resultat.links, ['https://ex.com/pr/1'], 'les liens non http(s) sont écartés')
   assert.equal(db.row.state.tasks[0].status, 'todo', 'livrer ne termine pas la tâche')

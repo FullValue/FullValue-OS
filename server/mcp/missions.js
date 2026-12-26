@@ -9,6 +9,7 @@ import {
   applyTransition, withEvent, activeMissionForTask, delegableTasks, isSnoozed, cleanUrl, agentSignals,
 } from '../../src/lib/missions.js'
 import { applyAutonomy, canAutoStart, globalRule, modeOf, rulesView } from '../../src/lib/autonomy.js'
+import { MAX_QUESTIONS, enTexte, nettoyerQuestions } from '../../src/lib/questions.js'
 import { INTERACTION_KINDS, findClients, cleanContacts, interactionsOf, lastContactAt } from '../../src/lib/crm.js'
 
 const ID = { type: 'string', description: 'Identifiant' }
@@ -83,7 +84,16 @@ function missionView(m, state, full = false) {
     ...(m.cost ? { cout: m.cost } : {}),
   }
   if (!full) return base
-  return { ...base, plan: m.plan, livrable: m.deliverable, manque: m.missing || [], limites: m.limits || null, resultat: m.result || null, liens_client: client?.links || [], evenements: m.events || [] }
+  const project = m.projectId ? (state.projects || []).find(p => p.id === m.projectId) : null
+  return {
+    ...(aCadrer(m) ? { a_faire_d_abord: CADRAGE } : {}),
+    ...base,
+    // Tout ce qui a été noté à la création de la tâche (par Marwann, Muse…) : l'agent n'a rien d'autre à aller chercher.
+    ...(task ? { contexte_tache: { titre: task.title, notes: task.notes || '', sous_taches: (task.checklist || []).map(c => ({ label: c.label, fait: !!c.done })), tags: task.tags || [], echeance: task.dueDate || null, creee_par: task.createdBy || null } } : {}),
+    ...(project ? { projet: { id: project.id, nom: project.name, cap: project.northStar || null, documents: (state.projectDocs || []).filter(d => d.projectId === project.id).slice(-20).map(d => ({ id: d.id, titre: d.title, rubrique: d.folder, date: (d.createdAt || '').slice(0, 10) })) } } : {}),
+    echanges: (m.exchanges || []).map(e => ({ question: e.question, reponse: e.answer })),
+    plan: m.plan, livrable: m.deliverable, manque: m.missing || [], limites: m.limits || null, resultat: m.result || null, liens_client: client?.links || [], evenements: m.events || [],
+  }
 }
 
 // Écrit, puis prévient l'utilisateur (push, Telegram) si la mission attend une décision de sa part.
@@ -113,6 +123,29 @@ function costFrom(raw) {
   const a = checkValue({ type: 'object', properties: COST }, raw, 'arguments')
   if (a.cout_eur === undefined && a.tokens === undefined && !a.modele) return null
   return { eur: a.cout_eur ?? null, tokens: a.tokens ?? null, model: a.modele || null }
+}
+
+// Marwann relit depuis son téléphone : un document texte livré par son seul chemin de fichier serait illisible pour lui.
+const DOCUMENT_TEXTE = /\.(md|markdown|txt|docx?|rtf|odt|html?|pages)$/i
+function assertReadable(args) {
+  const texte = list(args.fichiers, 30, 400).filter(f => DOCUMENT_TEXTE.test(f))
+  if (args.rapport_dans_uly) {
+    if ((str(args.resume) || '').length < 300) throw new Error('Rapport long : écris dans « resume » une vraie synthèse (300 caractères au moins), avec les conclusions et ce que Marwann doit décider.')
+    return
+  }
+  if (texte.length && !str(args.contenu)) throw new Error(`Livraison incomplète : Marwann ne peut pas ouvrir ${texte[0]} depuis le Cockpit. Rappelle « livrer_mission » avec le texte complet du livrable dans « contenu ». La mission reste en cours, ce n'est pas un échec.`)
+}
+
+// Une étude sans but précis part dans tous les sens : l'agent interroge Marwann avant de chercher, ou cite où le but est écrit.
+const CADRAGE = 'Étude pas encore cadrée. Avant toute recherche : si la tâche ne dit pas à quoi servira ce rapport, appelle « questionner_mission » maintenant, avec toutes tes questions en une fois (but, périmètre, comparaison voulue), des choix et ton conseil, puis arrête-toi. Si le but est déjà écrit, garde la phrase exacte : « livrer_mission » la demande dans « but_cite ».'
+const plat = t => String(t || '').normalize('NFKC').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase()
+const aCadrer = m => m.type === 'etude' && !m.exchanges?.length && ['approuvee', 'en_cours'].includes(m.status)
+function assertCadree(m, s, args) {
+  if (!aCadrer(m) || !args.rapport_dans_uly) return
+  const task = (s.tasks || []).find(t => t.id === m.taskId)
+  const cite = plat(args.but_cite)
+  const ecrit = plat([task?.title, task?.notes, m.decision?.note, m.feedback].filter(Boolean).join('\n'))
+  if (cite.length < 12 || !ecrit.includes(cite)) throw new Error('Le but de cette étude n’est cité nulle part. Demande-le avec « questionner_mission » (la mission reste en cours, ton travail est gardé), ou recopie dans « but_cite » la phrase exacte de la tâche ou de Marwann qui dit à quoi servira ce rapport.')
 }
 
 function assertAgentOwns(m, ctx) {
@@ -272,6 +305,7 @@ export const MISSION_TOOLS = [
         .slice(0, args.limit ?? 40)
         .map(t => ({
           id: t.id, title: t.title, projectId: t.projectId || null, impact: t.impact || null, dueDate: t.dueDate || null, notes: t.notes || '',
+          sous_taches: (t.checklist || []).map(c => c.label), tags: t.tags || [], creee_par: t.createdBy || null,
           client: t.clientId && clients[t.clientId] ? { id: t.clientId, name: clients[t.clientId].name, links: clients[t.clientId].links || [] } : null,
         }))
       return {
@@ -392,15 +426,31 @@ export const MISSION_TOOLS = [
   {
     name: 'questionner_mission',
     writes: true,
-    description: "Met la mission en pause et pose une question à l'utilisateur (une information que lui seul détient). La réponse arrive dans « reponse_humaine ».",
-    inputSchema: { type: 'object', required: ['id', 'question'], properties: { id: ID, question: { type: 'string' } } },
+    description: "Met la mission en pause et interroge Marwann, qui répond depuis son ordinateur ou son téléphone. Préfère « questions » : une série courte, chacune avec des choix à toucher et ton conseil. Ne demande que ce qui change vraiment le résultat et que tu ne peux pas trouver seul. Les réponses arrivent dans « reponse_humaine » et « echanges ».",
+    inputSchema: {
+      type: 'object', required: ['id'],
+      properties: {
+        id: ID, question: { type: 'string', description: 'Une question libre, si aucun choix ne s’y prête.' },
+        questions: {
+          type: 'array', maxItems: MAX_QUESTIONS,
+          items: {
+            type: 'object', required: ['question'],
+            properties: {
+              question: { type: 'string' }, options: { type: 'array', maxItems: 5, items: { type: 'string' }, description: 'Deux à cinq choix courts. Il peut toujours écrire autre chose.' },
+              conseil: { type: 'string', description: 'Le choix que tu recommandes, recopié tel quel depuis « options ».' }, pourquoi: { type: 'string', description: 'En une phrase, ce que la réponse change.' },
+            },
+          },
+        },
+      },
+    },
     async run(args, ctx) {
       return writeAndNotify(ctx, s => {
         const m = findById(s.agentMissions, args.id, 'Mission')
         assertAgentOwns(m, ctx)
-        const q = str(args.question, 1000)
+        const questions = nettoyerQuestions(args.questions)
+        const q = questions.length ? enTexte(questions) : str(args.question, 1000)
         if (!q) throw new Error('Question vide.')
-        Object.assign(m, applyTransition(m, 'questionner', { actor: ctx.actorLabel, text: q }))
+        Object.assign(m, applyTransition(m, 'questionner', { actor: ctx.actorLabel, text: q }), { questions: questions.length ? questions : null })
         return missionView(m, s)
       })
     },
@@ -413,6 +463,9 @@ export const MISSION_TOOLS = [
       type: 'object', required: ['id', 'resume'],
       properties: {
         id: ID, resume: { type: 'string', description: 'Ce qui a été fait et ce que ça donne.' },
+        contenu: { type: 'string', description: 'Le texte complet du livrable (posts, mail, script, synthèse…), pour le lire et le copier depuis le téléphone. Un chemin de fichier ne suffit pas : Marwann n’y a pas accès hors de son Mac.' },
+        rapport_dans_uly: { type: 'boolean', description: 'Vrai pour un rapport ou une étude longue : le document reste dans Uly, « resume » en donne la synthèse, et Marwann choisit lui-même d’en envoyer une copie au Cockpit.' },
+        but_cite: { type: 'string', description: 'Étude livrée sans avoir interrogé Marwann : la phrase exacte, dans la tâche ou sa note, qui dit à quoi servira ce rapport.' },
         fichiers: { type: 'array', items: { type: 'string' }, description: 'Chemins des fichiers produits.' },
         liens: { type: 'array', items: { type: 'string' }, description: 'URL utiles (PR, préversion, document).' },
         preuves: { type: 'string', description: 'Sources, contrôles effectués et leur résultat.' },
@@ -423,9 +476,11 @@ export const MISSION_TOOLS = [
       return writeAndNotify(ctx, s => {
         const m = findById(s.agentMissions, args.id, 'Mission')
         assertAgentOwns(m, ctx)
+        assertReadable(args)
+        assertCadree(m, s, args)
         const next = applyTransition(m, 'livrer', { actor: ctx.actorLabel })
         next.result = {
-          summary: str(args.resume, 4000), files: list(args.fichiers, 30, 400), links: list(args.liens, 20, 500).map(cleanUrl).filter(Boolean),
+          summary: str(args.resume, 4000), content: str(args.contenu, 20000), inUly: !!args.rapport_dans_uly, files: list(args.fichiers, 30, 400).map(f => f.replace(/^\/.*\/(?=livrables\/)/, '')), links: list(args.liens, 20, 500).map(cleanUrl).filter(Boolean),
           evidence: str(args.preuves, 3000), limits: str(args.limites, 2000), deliveredAt: now(),
         }
         next.feedback = null

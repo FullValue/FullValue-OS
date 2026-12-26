@@ -143,7 +143,8 @@ export const COCKPIT_TOOLS = [
       type: 'object',
       required: ['title'],
       properties: {
-        title: { type: 'string' }, project_id: ID, client_id: ID, notes: { type: 'string' },
+        title: { type: 'string' }, project_id: ID, client_id: ID,
+        notes: { type: 'string', description: 'Tout ce que tu sais déjà et qu’un agent devra savoir : la demande avec les mots de Marwann, les liens, ce que tu as vu (comptes, chiffres, textes des captures) avec la date, et ce qui n’est que supposé. C’est la seule chose transmise à l’agent qui prendra la suite : 20 000 caractères au plus.' },
         impact: { type: 'string', enum: IMPACT }, due_date: DATE,
         today: { type: 'boolean', description: 'À faire aujourd’hui' }, ...TASK_DETAILS,
         inbox_id: { type: 'string', description: "Élément de l'Inbox transformé en tâche : il est retiré de l'Inbox" },
@@ -156,7 +157,7 @@ export const COCKPIT_TOOLS = [
         const task = {
           id: newId(), title: str(args.title, 300), projectId: args.project_id || null, clientId: args.client_id || null, status: 'todo',
           impact: args.impact || 'medium', ship80: false, ship80Delivered: false, today: !!args.today,
-          dueDate: args.due_date || null, notes: str(args.notes) || '', tags: [], checklist: [],
+          dueDate: args.due_date || null, notes: str(args.notes, 20000) || '', tags: [], checklist: [],
           orderIndex: Date.now(), createdAt: now(), updatedAt: now(), completedAt: null, createdBy: ctx.actorLabel,
         }
         applyTaskDetails(s, task, args)

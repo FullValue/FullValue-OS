@@ -2,6 +2,7 @@
 // « PLUS TARD a1b2 », « JAMAIS a1b2 », « REP a1b2 la Suisse romande ». Logique pure, partagée et testable.
 // Seul le webhook Telegram, après vérification de son secret et du chat relié, appelle applyOwnerCommand.
 import { applyTransition, withEvent, agentName, MISSION_STATUS } from './missions.js'
+import { lireReponse } from './questions.js'
 
 const VERB = /^(oui|non|jamais|plus tard|plustard|tard|r[ée]p(?:onse|ondre)?)(?![a-zà-ÿ0-9])[\s:,.!-]*/i
 const SNOOZE_DAYS = 3
@@ -77,7 +78,7 @@ export function applyOwnerCommand(s, cmd, replyCode = null, now = new Date().toI
     }
     default:
       if (!text) return { changed: false, reply: `Écris ta réponse après le code, par exemple : REP ${missionCode(m.id)} la Suisse romande.` }
-      Object.assign(m, applyTransition(m, 'repondre', { ...opts, text }))
+      Object.assign(m, applyTransition(m, 'repondre', { ...opts, text: lireReponse(m.questions, text) || text }))
       return { changed: true, reply: `✅ Réponse transmise à ${m.agent} pour « ${m.title} ».` }
   }
 }

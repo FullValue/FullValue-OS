@@ -62,3 +62,13 @@ test('tâches : récentes, ouvertes, non exclues, sans mission, jamais celles cr
   })
   assert.deepEqual((await uly('lister_signaux_agents', { type: 'taches' })).signaux.map(s => s.id), ['ok'])
 })
+
+test('livrer un document texte exige son contenu ; une image ou un lien, non', async () => {
+  const { uly, state } = setup({ agentMissions: [mission('a', { status: 'en_cours' }), mission('b', { status: 'en_cours' })] })
+  await assert.rejects(uly('livrer_mission', { id: 'a', resume: 'Prêt', fichiers: ['livrables/a/legendes.docx'] }), /« contenu »/)
+  assert.equal(state().agentMissions[0].status, 'en_cours', 'refusée, la mission reste en cours')
+  await uly('livrer_mission', { id: 'a', resume: 'Prêt', contenu: 'Légende 1', fichiers: ['livrables/a/legendes.docx'] })
+  assert.equal(state().agentMissions[0].result.content, 'Légende 1')
+  await uly('livrer_mission', { id: 'b', resume: 'Visuel prêt', fichiers: ['livrables/b/visuel.png'] })
+  assert.equal(state().agentMissions[1].status, 'a_valider')
+})

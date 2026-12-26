@@ -1,7 +1,7 @@
 // Page « Agents » : ce que les agents (OpenClaw, Uly…) proposent, font et livrent.
 // Tout ce qui demande une décision est en haut. Rien ne démarre sans un « Oui » donné ici.
 import { useMemo, useState } from 'react'
-import { Bot, Check, X, Clock, Ban, MessageCircleQuestion, PackageCheck, RotateCcw, Play, ExternalLink, ChevronDown, FileText, Hourglass } from 'lucide-react'
+import { Bot, Check, Copy, X, Clock, Ban, MessageCircleQuestion, PackageCheck, RotateCcw, Play, ExternalLink, ChevronDown, FileText, Hourglass } from 'lucide-react'
 import { useStore } from '@/store/useStore'
 import { MISSION_TYPES, MISSION_STATUS, agentName, applyTransition, isSnoozed, needsHuman } from '@/lib/missions'
 import { timeAgo } from '@/lib/priorities'
@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { EmptyState } from '@/components/ui/empty-state'
+import Entretien from '@/components/agents/Entretien'
 import ControlRoom from '@/components/agents/ControlRoom'
 import Autonomy from '@/components/agents/Autonomy'
 import Recipes from '@/components/agents/Recipes'
@@ -117,14 +118,29 @@ function MissionCard({ mission, actions }) {
         <div className="mt-4 space-y-4 border-t border-[var(--border-medium)] pt-4">
           {mission.status === 'question' && (
             <div className="rounded-xl p-3" style={{ background: TONES.question.bg }}>
-              <p className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: TONES.question.color }}><MessageCircleQuestion size={13} /> {mission.agent} a besoin d'une réponse</p>
-              <p className="mt-1 whitespace-pre-wrap text-sm text-[var(--text-primary)]">{mission.question}</p>
+              <p className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: TONES.question.color }}><MessageCircleQuestion size={13} /> {mission.agent} {mission.questions?.length > 1 ? `a ${mission.questions.length} questions` : "a besoin d'une réponse"}</p>
+              {!mission.questions?.length && <p className="mt-1 whitespace-pre-wrap text-sm text-[var(--text-primary)]">{mission.question}</p>}
             </div>
           )}
+
+          {mission.status === 'question' && mission.questions?.length > 0 && <Entretien key={mission.updatedAt} questions={mission.questions} onRepondre={t => actions.answer(mission, t)} />}
 
           {result && (
             <div className="space-y-3 rounded-xl border border-[var(--border-medium)] p-3">
               <Block label="Résultat">{result.summary}</Block>
+              {result.content && (
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className={LABEL}>Livrable</p>
+                    <Button size="xs" variant="subtle" onClick={() => navigator.clipboard.writeText(result.content).then(() => toast.success('Livrable copié'), () => toast.error('Copie impossible : sélectionne le texte.'))}><Copy size={11} /> Copier</Button>
+                  </div>
+                  <div className="mt-2 max-h-[50dvh] overflow-y-auto whitespace-pre-wrap break-words rounded-xl bg-[var(--bg-card-soft)] p-3 text-sm leading-relaxed text-[var(--text-primary)]">{result.content}</div>
+                </div>
+              )}
+              {result.inUly && (() => {
+                const copie = (state.projectDocs || []).find(d => d.missionId === mission.id)
+                return <p className="rounded-xl bg-[var(--bg-card-soft)] px-3 py-2 text-[13px] text-[var(--text-secondary)]">{copie ? `Copie rangée dans le projet : « ${copie.title} », onglet Documents.` : 'Le rapport complet est dans Uly, page Créations. « Envoyer au Cockpit » en range une copie dans ce projet.'}</p>
+              })()}
               {(result.files?.length > 0 || result.links?.length > 0) && (
                 <div>
                   <p className={LABEL}>Livrables</p>
@@ -143,6 +159,12 @@ function MissionCard({ mission, actions }) {
             </div>
           )}
 
+          {mission.exchanges?.length > 0 && (
+            <details className="text-sm">
+              <summary className="cursor-pointer select-none font-medium text-[var(--text-secondary)]">Ce que tu as déjà répondu ({mission.exchanges.length})</summary>
+              {mission.exchanges.map(e => <p key={e.at} className="mt-2 whitespace-pre-wrap leading-relaxed text-[var(--text-secondary)]">{e.answer}</p>)}
+            </details>
+          )}
           <Block label="Ce que l'agent fera">{mission.plan}</Block>
           <Block label="Ce que tu recevras">{mission.deliverable}</Block>
           {mission.missing?.length > 0 && (
@@ -167,7 +189,7 @@ function MissionCard({ mission, actions }) {
             </div>
           )}
 
-          {mission.status === 'question' && (
+          {mission.status === 'question' && !mission.questions?.length && (
             <div className="space-y-2">
               <Textarea value={text} onChange={e => setText(e.target.value)} rows={2} placeholder="Ta réponse" aria-label="Réponse à l'agent" />
               <Button size="sm" disabled={!text.trim()} onClick={() => actions.answer(mission, text.trim())}><Check size={14} /> Envoyer la réponse</Button>

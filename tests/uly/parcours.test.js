@@ -26,11 +26,12 @@ test('client signé → mission lancée par ta règle → livrée par Uly → va
   await uly('journaliser_mission', { id: ready[0].id, message: '2 concurrents sur 3 analysés' })
   await uly('memoriser_client', { client_id: 'c1', type: 'contexte', titre: 'Vend des bougies', source: 'site du client' })
   await assert.rejects(uly('memoriser_client', { client_id: 'c1', type: 'acces', titre: 'Admin', contenu: 'mot de passe : exemple-123' }), /mot de passe/)
-  await uly('livrer_mission', { id: ready[0].id, resume: 'État des lieux prêt', preuves: 'Relu', cout_eur: 0.3 })
+  await uly('livrer_mission', { id: ready[0].id, resume: 'État des lieux prêt', contenu: '1. Trois concurrents\n2. Deux priorités', preuves: 'Relu', cout_eur: 0.3 })
 
   const delivered = state().agentMissions.find(m => m.id === ready[0].id)
   assert.equal(delivered.status, 'a_valider')
   assert.equal(delivered.agent, 'Uly')
+  assert.match(delivered.result.content, /Deux priorités/, 'le texte complet arrive dans le Cockpit, pas seulement un chemin de fichier')
   assert.notEqual(state().tasks.find(t => t.id === delivered.taskId).status, 'done', 'livrer ne termine jamais la tâche')
   assert.equal(state().clientMemories[0].confirmed, false, 'ce que l’agent retient attend ta relecture')
 

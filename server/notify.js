@@ -7,6 +7,7 @@ import { sendMessage as sendTelegram, keyboardFor } from './telegram/core.js'
 import { missionCode } from '../src/lib/missionCommands.js'
 import { MISSION_TYPES, needsHuman } from '../src/lib/missions.js'
 import { buildBrief } from '../src/lib/brief.js'
+import { enTexte } from '../src/lib/questions.js'
 import { pushReady, pushToOwner } from './push/core.js'
 
 export const NOTIFY_STATUS = ['proposee', 'question', 'a_valider', 'echec']
@@ -30,6 +31,11 @@ export function notificationText(mission, clientName = null) {
     case 'proposee':
       return `🤖 ${agent} propose : ${title}${where}\nType : ${MISSION_TYPES[mission.type] || 'Autre'}\n\nRéponds OUI ${code}, NON ${code}, PLUS TARD ${code} ou JAMAIS ${code}.\nDétails dans la page Agents du Cockpit. (réf. ${code})`
     case 'question':
+      if (mission.questions?.length) {
+        const lignes = enTexte(mission.questions).split('\n').map(l => clip(l, 160)).join('\n').slice(0, 1400)
+        const exemple = mission.questions.length > 1 ? '1a 2b' : 'a'
+        return `❓ ${agent} a ${mission.questions.length > 1 ? `${mission.questions.length} questions` : 'une question'} sur « ${title} »${where}\n\n${lignes}\n\nRéponds : REP ${code} ${exemple}, REP ${code} conseil, ou ta réponse en toutes lettres. (réf. ${code})`
+      }
       return `❓ ${agent} a une question sur « ${title} »${where}\n\n${clip(mission.question, 300)}\n\nRéponds : REP ${code} puis ta réponse. (réf. ${code})`
     case 'a_valider':
       return `📦 ${agent} a livré : ${title}${where}\n\nÀ relire et valider dans la page Agents du Cockpit. (réf. ${code})`

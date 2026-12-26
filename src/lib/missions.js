@@ -66,7 +66,13 @@ export function applyTransition(mission, action, { actor, text = '', now = new D
   const next = withEvent({ ...mission, status: t.to }, action, actor, text, now)
   if (action === 'approuver' || action === 'refuser') next.decision = { action, by: actor, at: now, note: text || '' }
   if (action === 'questionner') next.question = text
-  if (action === 'repondre') { next.answer = text; next.question = null }
+  if (action === 'repondre') {
+    // Chaque échange est gardé : une deuxième série de questions n'efface pas les premières réponses.
+    next.exchanges = [...(mission.exchanges || []), { question: mission.question, answer: text, at: now }].slice(-12)
+    next.answer = text
+    next.question = null
+    next.questions = null
+  }
   if (action === 'corriger') { next.feedback = text; next.revisions = (mission.revisions || 0) + 1 }
   if (action === 'relancer') next.startedAt = null
   if (action === 'valider') next.validatedAt = now

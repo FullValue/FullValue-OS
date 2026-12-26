@@ -1,9 +1,10 @@
 import { localDateStr } from '@/lib/backup'
 import { accentText } from '@/lib/colors'
 import { useState, useRef, useEffect } from 'react'
-import { ArrowLeft, Clock, CheckSquare, BarChart2, Kanban, FileText, Calendar, Flag, Edit2, Check, Plus, Trash2, FileJson, Play, CalendarDays, Link2, ExternalLink } from 'lucide-react'
+import { ArrowLeft, Clock, CheckSquare, BarChart2, Kanban, FileText, Calendar, Flag, Edit2, Check, Plus, Trash2, FileJson, Play, CalendarDays, Link2, ExternalLink, FolderOpen } from 'lucide-react'
 import { useStore } from '@/store/useStore'
 import ViewContainer from '@/views/ViewContainer'
+import DocumentsTab from '@/components/projects/DocumentsTab'
 import Drawer from '@/components/ui/Drawer'
 import BulkImportInterface from '@/components/import/BulkImportInterface'
 import { ID_TO_SLUG } from '@/hooks/useBulkImport'
@@ -39,6 +40,7 @@ const TABS = [
   { id: 'kanban', label: 'Tâches', Icon: Kanban },
   { id: 'dashboard', label: 'Tableau de bord', Icon: BarChart2 },
   { id: 'notes', label: 'Notes', Icon: FileText },
+  { id: 'documents', label: 'Documents', Icon: FolderOpen },
   { id: 'ressources', label: 'Ressources', Icon: Link2 },
   { id: 'sessions', label: 'Sessions', Icon: Calendar },
 ]
@@ -788,6 +790,7 @@ export default function ProjetPage({ projectId, onNavigate, onStartTask }) {
           <DashboardTab project={project} tasks={state.tasks} sessions={state.sessions} onStartTask={onStartTask} />
         )}
         {activeTab === 'notes' && <NotesTab project={project} />}
+        {activeTab === 'documents' && <DocumentsTab project={project} />}
         {activeTab === 'ressources' && <ResourcesTab project={project} />}
         {activeTab === 'sessions' && <SessionsTab project={project} sessions={state.sessions} />}
       </div>

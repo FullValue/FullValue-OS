@@ -1,13 +1,9 @@
 import { useState } from 'react'
-import { UserRound } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { getAuthErrorMessage } from '@/lib/authErrors'
-import AuthLayout from './AuthLayout'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import AuthLayout, { BoutonPrincipal, Champ, Erreur } from './AuthLayout'
 
-export default function SignupPage({ onNavigate, onCheckEmail }) {
+export default function SignupPage({ onNavigate, onCheckEmail, reussi }) {
   const [fullName, setFullName] = useState('')
   const [email, setEmail]       = useState('')
   const [password, setPassword] = useState('')
@@ -45,58 +41,21 @@ export default function SignupPage({ onNavigate, onCheckEmail }) {
   }
 
   return (
-    <AuthLayout>
-      <h1 className="mb-6 text-center text-xl font-semibold" style={{ color: 'var(--text-primary)' }}>
-        Créer un compte
-      </h1>
-
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <Label htmlFor="signup-name">Nom complet</Label>
-          <Input id="signup-name" type="text" required autoComplete="name" value={fullName} onChange={e => setFullName(e.target.value)} />
-        </div>
-
-        <div>
-          <Label htmlFor="signup-email">Email</Label>
-          <Input id="signup-email" type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
-        </div>
-
-        <div>
-          <Label htmlFor="signup-password">Mot de passe</Label>
-          <Input id="signup-password" type="password" required autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} />
-        </div>
-
-        <div>
-          <Label htmlFor="signup-confirm">Confirmer le mot de passe</Label>
-          <Input id="signup-confirm" type="password" required autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} />
-        </div>
-
+    <AuthLayout titre="Créer un compte" erreur={error} charge={loading} reussi={reussi}>
+      <form onSubmit={handleSubmit} className="auth-champs">
+        <Champ id="signup-name" label="Nom complet" type="text" required autoComplete="name" value={fullName} onChange={e => setFullName(e.target.value)} />
+        <Champ id="signup-email" label="Email" type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
+        <Champ id="signup-password" label="Mot de passe" type="password" required autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} />
+        <Champ id="signup-confirm" label="Confirmer" type="password" required autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} />
         {error && (
-          <div className="space-y-2 rounded-lg px-3 py-2" style={{ background: 'var(--red-bg)', color: 'var(--red-deep)' }}>
-            <p className="text-xs">{error}</p>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => onNavigate('local')}
-              className="w-full border-[var(--red-solid)] text-[var(--red-deep)] hover:bg-[var(--red-solid)]/20 hover:text-[var(--red-deep)]"
-            >
-              <UserRound size={14} />
-              Continuer en local
-            </Button>
-          </div>
+          <Erreur>
+            {error}
+            <button type="button" onClick={() => onNavigate('local')} className="mt-1 block font-semibold underline">Continuer en local</button>
+          </Erreur>
         )}
-
-        <Button type="submit" size="lg" loading={loading} className="w-full">
-          {loading ? 'Création…' : 'Créer mon compte'}
-        </Button>
+        <BoutonPrincipal charge={loading} enCours="Création…">Créer mon compte</BoutonPrincipal>
       </form>
-
-      <div className="mt-6 text-center text-sm" style={{ color: 'var(--text-tertiary)' }}>
-        <Button type="button" variant="ghost" size="sm" onClick={() => onNavigate('login')} className="h-auto p-0 text-[var(--text-tertiary)] hover:bg-transparent hover:text-[var(--text-secondary)]">
-          Déjà un compte ? Se connecter
-        </Button>
-      </div>
+      <div className="auth-liens"><button type="button" className="auth-lien" onClick={() => onNavigate('login')}>Déjà un compte ? Se connecter</button></div>
     </AuthLayout>
   )
 }

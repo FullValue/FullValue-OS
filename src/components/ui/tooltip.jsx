@@ -16,7 +16,7 @@ export const TooltipContent = forwardRef(function TooltipContent(
         ref={ref}
         sideOffset={sideOffset}
         className={cn(
-          'z-[120] overflow-hidden rounded-lg bg-[var(--active-bg)] px-2.5 py-1.5 text-xs font-medium text-[var(--active-text)] shadow-md animate-popIn select-none',
+          'z-[120] overflow-hidden rounded-[7px] border border-[var(--border-soft)] cockpit-material bg-[var(--bg-material)] px-2 py-1 text-[11px] text-[var(--text-primary)] shadow-md animate-popIn select-none',
           className
         )}
         {...props}
@@ -37,7 +37,7 @@ export function SimpleTooltip({ label, side = 'top', shortcut, children }) {
         <span className="inline-flex items-center gap-1.5">
           {label}
           {shortcut && (
-            <span className="rounded bg-[rgba(255,255,255,0.18)] px-1 font-mono text-[9px] leading-4">
+            <span className="rounded bg-[rgba(var(--ink),0.1)] px-1 font-mono text-[9px] leading-4">
               {shortcut}
             </span>
           )}

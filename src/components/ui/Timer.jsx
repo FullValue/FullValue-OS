@@ -1,30 +1,14 @@
-function formatTime(seconds) {
-  const m = Math.floor(seconds / 60).toString().padStart(2, '0')
+/* eslint-disable react-refresh/only-export-components */
+import { Cadran } from './apple'
+
+export function formatTime(seconds) {
+  const h = Math.floor(seconds / 3600)
+  const m = Math.floor((seconds % 3600) / 60).toString().padStart(2, '0')
   const s = (seconds % 60).toString().padStart(2, '0')
-  return `${m}:${s}`
+  return h ? `${h}:${m}:${s}` : `${m}:${s}`
 }
 
+// L'anneau suit la minute en cours : on voit d'un coup d'œil que le chrono tourne.
 export default function Timer({ elapsed, isRunning }) {
-  return (
-    <div className="flex flex-col items-center gap-4">
-      <div className="relative flex items-center justify-center">
-        {isRunning && (
-          <span className="absolute inset-0 rounded-full animate-pulse_ring" />
-        )}
-        <span
-          className="font-mono text-7xl md:text-8xl font-medium tracking-tight"
-          style={{ color: isRunning ? 'var(--blue-deep)' : 'var(--text-primary)', letterSpacing: '-2px' }}
-        >
-          {formatTime(elapsed)}
-        </span>
-      </div>
-      {isRunning && (
-        <span className="text-accent text-xs font-medium uppercase tracking-widest animate-pulse">
-          En cours
-        </span>
-      )}
-    </div>
-  )
+  return <Cadran temps={formatTime(elapsed)} part={(elapsed % 60) / 60} couleur={isRunning ? '#ff9f0a' : 'rgba(var(--ink),0.3)'} legende={isRunning ? 'En cours' : elapsed ? 'En pause' : 'Prêt'} />
 }
-
-export { formatTime }

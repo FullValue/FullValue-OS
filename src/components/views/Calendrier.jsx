@@ -694,7 +694,7 @@ export default function Calendrier() {
   const today = new Date()
 
   return (
-    <div className="flex flex-col h-screen max-h-screen overflow-hidden px-3 sm:px-4 py-4 sm:py-6">
+    <div className="flex flex-col px-0 py-4 sm:px-4 sm:py-6 lg:h-screen lg:max-h-screen lg:overflow-hidden">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3 sm:mb-4 flex-shrink-0">
         <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
@@ -828,8 +828,8 @@ export default function Calendrier() {
           })()}
         </div>
       ) : (
-      <div className="flex-1 flex flex-col lg:flex-row gap-3 overflow-hidden">
-      <div className="flex-1 overflow-auto rounded-2xl shadow-[var(--shadow-card)]" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-soft)' }}>
+      <div className="flex flex-1 flex-col gap-3 lg:flex-row lg:overflow-hidden">
+      <div className="h-[max(420px,62dvh)] overflow-auto rounded-2xl shadow-[var(--shadow-card)] lg:h-auto lg:flex-1" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-soft)' }}>
         <div ref={gridRef} className="flex sm:min-w-[700px]">
           {/* Time gutter */}
           <div className="w-14 flex-shrink-0 pt-10" style={{ borderRight: '1px solid rgba(var(--ink),0.05)' }}>

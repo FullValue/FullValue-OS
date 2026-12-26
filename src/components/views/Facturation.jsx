@@ -217,7 +217,7 @@ export default function Facturation({ clientId = null }) {
           const client = clientOf(d)
           return (
             <div key={d.id} className="flex flex-wrap items-center gap-3 border-b border-[var(--border-soft)] px-5 py-3 last:border-0 hover:bg-[rgba(var(--ink),0.02)]">
-              <button type="button" onClick={() => setOpenId(d.id)} className="min-w-0 flex-1 text-left">
+              <button type="button" onClick={() => setOpenId(d.id)} className="min-w-full flex-1 text-left sm:min-w-0">
                 <p className="text-sm font-semibold text-[var(--text-primary)]">{d.number || d.invoiceNumber || '—'} · {client?.name || 'Client à choisir'}</p>
                 <p className="text-xs text-[var(--text-tertiary)]">
                   {d.date ? new Date(d.date + 'T12:00:00').toLocaleDateString('fr-FR') : ''}
@@ -225,9 +225,9 @@ export default function Facturation({ clientId = null }) {
                   {d.reminders ? ` · ${d.reminders} relance${d.reminders > 1 ? 's' : ''}` : ''}
                 </p>
               </button>
-              <span className="w-28 text-right text-sm font-semibold text-[var(--text-primary)]">{eur(totals(d).ttc)}</span>
+              <span className="text-sm font-semibold tabular-nums text-[var(--text-primary)] sm:w-28 sm:text-right">{eur(totals(d).ttc)}</span>
               <Pill status={st} kind={kindOf(d)} />
-              <div className="flex gap-1">
+              <div className="ml-auto flex gap-1 sm:ml-0">
                 <Button size="icon-sm" variant="ghost" title="PDF" aria-label="PDF" onClick={() => openPdf(d, client, billing)}><FileDown size={14} /></Button>
                 {kindOf(d) === 'invoice' ? (<>
                   {['to_emit'].includes(st) && <Button size="icon-sm" variant="ghost" title="Marquer envoyée" aria-label="Marquer envoyée" onClick={() => update(d.id, { status: 'sent', sentAt: new Date().toISOString() })}><Send size={14} /></Button>}

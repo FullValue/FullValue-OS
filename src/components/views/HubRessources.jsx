@@ -49,11 +49,11 @@ function ResourceCard({ resource, project, onDelete }) {
   return (
     <Card hover className="overflow-hidden group">
       <div className="p-4">
-        <div className="flex items-start gap-3">
+        <div className="flex flex-wrap items-start gap-3">
           <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: config.color + '15' }}>
             <Icon size={16} style={{ color: accentText(config.color) }} />
           </div>
-          <div className="flex-1 min-w-0">
+          <div className="min-w-[65%] flex-1 sm:min-w-0">
             <div className="flex items-center gap-2 mb-1 flex-wrap">
               <span className="text-[10px] px-2 py-0.5 rounded-full font-medium" style={{ background: config.color + '15', color: accentText(config.color) }}>{config.label}</span>
               {resource.category && <UIBadge variant="default" className="text-[10px]">{resource.category}</UIBadge>}
@@ -63,7 +63,7 @@ function ResourceCard({ resource, project, onDelete }) {
             {resource.description && <p className="text-[var(--text-tertiary)] text-xs mt-0.5 line-clamp-1">{resource.description}</p>}
             {resource.fileName && <p className="text-[var(--text-tertiary)] text-xs mt-0.5 truncate font-mono">{resource.fileName}</p>}
           </div>
-          <div className="flex items-center gap-1 flex-shrink-0">
+          <div className="ml-auto flex flex-shrink-0 items-center gap-1">
             {(resource.type === 'prompt' || resource.type === 'template') && (
               <Button size="xs" variant="subtle" onClick={copy} className={copied ? 'bg-[var(--green-bg)] text-[var(--green-deep)] hover:bg-[var(--green-bg)]' : ''}>
                 {copied ? <><Check size={10} /> Copié</> : <><Copy size={10} /> Copier</>}
@@ -103,7 +103,7 @@ function ResourceCard({ resource, project, onDelete }) {
 
       {expanded && (resource.content || resource.url) && (
         <div className="px-4 pb-4 pt-0" style={{ borderTop: '1px solid var(--border-soft)' }}>
-          <pre className="text-[var(--text-secondary)] text-xs leading-relaxed whitespace-pre-wrap font-mono mt-3 overflow-x-auto max-h-48">{resource.content || resource.url}</pre>
+          <pre className="text-[var(--text-secondary)] text-xs leading-relaxed whitespace-pre-wrap font-code mt-3 overflow-x-auto max-h-48">{resource.content || resource.url}</pre>
         </div>
       )}
     </Card>

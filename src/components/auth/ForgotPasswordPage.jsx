@@ -1,10 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { getAuthErrorMessage } from '@/lib/authErrors'
-import AuthLayout from './AuthLayout'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import AuthLayout, { BoutonPrincipal, Champ, Erreur } from './AuthLayout'
 
 export default function ForgotPasswordPage({ onNavigate }) {
   const [email, setEmail]   = useState('')
@@ -30,42 +27,17 @@ export default function ForgotPasswordPage({ onNavigate }) {
   }
 
   return (
-    <AuthLayout>
-      <h1 className="mb-2 text-center text-xl font-semibold" style={{ color: 'var(--text-primary)' }}>
-        Mot de passe oublié
-      </h1>
-      <p className="mb-6 text-center text-sm" style={{ color: 'var(--text-tertiary)' }}>
-        Saisis ton email et on t'envoie un lien de réinitialisation.
-      </p>
-
+    <AuthLayout titre="Mot de passe oublié" texte="Saisis ton email, tu recevras un lien pour en choisir un nouveau." erreur={error} charge={loading}>
       {sent ? (
-        <div className="rounded-lg px-4 py-3 text-center text-sm" style={{ background: 'var(--green-bg)', color: 'var(--green-deep)' }}>
-          Email envoyé. Vérifie ta boîte de réception.
-        </div>
+        <p role="status" className="auth-succes">Email envoyé. Vérifie ta boîte de réception.</p>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <Label htmlFor="forgot-email">Email</Label>
-            <Input id="forgot-email" type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
-          </div>
-
-          {error && (
-            <p className="rounded-lg px-3 py-2 text-xs" style={{ background: 'var(--red-bg)', color: 'var(--red-deep)' }}>
-              {error}
-            </p>
-          )}
-
-          <Button type="submit" size="lg" loading={loading} className="w-full">
-            {loading ? 'Envoi…' : 'Envoyer le lien'}
-          </Button>
+        <form onSubmit={handleSubmit} className="auth-champs">
+          <Champ id="forgot-email" label="Email" type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
+          {error && <Erreur>{error}</Erreur>}
+          <BoutonPrincipal charge={loading} enCours="Envoi…">Envoyer le lien</BoutonPrincipal>
         </form>
       )}
-
-      <div className="mt-6 text-center text-sm" style={{ color: 'var(--text-tertiary)' }}>
-        <Button type="button" variant="ghost" size="sm" onClick={() => onNavigate('login')} className="h-auto p-0 text-[var(--text-tertiary)] hover:bg-transparent hover:text-[var(--text-secondary)]">
-          ← Retour à la connexion
-        </Button>
-      </div>
+      <div className="auth-liens"><button type="button" className="auth-lien" onClick={() => onNavigate('login')}>Retour à la connexion</button></div>
     </AuthLayout>
   )
 }

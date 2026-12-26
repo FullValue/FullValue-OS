@@ -30,7 +30,7 @@ export const DialogContent = forwardRef(function DialogContent(
         ref={ref}
         className={cn(
           'fixed left-1/2 top-1/2 z-[95] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2',
-          'rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-surface)] shadow-[var(--shadow-modal)]',
+          'rounded-[26px] border border-[var(--border-soft)] bg-[var(--bg-surface)] shadow-[var(--shadow-modal)]',
           'max-h-[88dvh] overflow-y-auto',
           motion && 'data-[state=open]:animate-contentShow data-[state=closed]:animate-contentHide',
           className
@@ -39,7 +39,7 @@ export const DialogContent = forwardRef(function DialogContent(
       >
         {children}
         {!hideClose && (
-          <DialogPrimitive.Close aria-label="Fermer" className="absolute right-4 top-4 rounded-lg p-1.5 text-[var(--text-tertiary)] transition-colors hover:bg-[rgba(var(--ink),0.06)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
+          <DialogPrimitive.Close aria-label="Fermer" className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-[rgba(var(--ink),0.08)] text-[var(--text-secondary)] transition-colors hover:bg-[rgba(var(--ink),0.14)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
             <X size={16} />
           </DialogPrimitive.Close>
         )}
@@ -60,7 +60,7 @@ export const DialogTitle = forwardRef(function DialogTitle({ className, children
   return (
     <DialogPrimitive.Title
       ref={ref}
-      className={cn('text-base font-semibold text-[var(--text-primary)]', className)}
+      className={cn('text-[17px] font-semibold text-[var(--text-primary)]', className)}
       {...props}
     >
       {children}

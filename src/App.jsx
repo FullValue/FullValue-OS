@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback, Suspense } from 'react'
 import { StoreProvider } from '@/store/useStore'
 import { AuthProvider, useAuth } from '@/contexts/AuthContext'
 import FloatingNavbar, { SIDEBAR_WIDTH, RAIL_WIDTH } from '@/components/layout/FloatingNavbar'
+import FondAnime from '@/components/layout/FondAnime'
 import TopBar from '@/components/layout/TopBar'
 import PriorityStrip from '@/components/layout/PriorityStrip'
 import { ThemeProvider, useTheme } from '@/contexts/ThemeContext'
@@ -99,24 +100,36 @@ function AuthGate() {
   const [authPage, setAuthPage] = useState('login')
   const [pendingEmail, setPendingEmail] = useState('')
   const checkEmail = email => { setPendingEmail(email); setAuthPage('check-email') }
+  // Connexion réussie depuis la page d'accès : elle reste une seconde, le temps que Pip te salue.
+  const [dernier, setDernier] = useState(user)
+  const [accueil, setAccueil] = useState(false)
+  if (user !== dernier) {
+    setDernier(user)
+    setAccueil(dernier === null && !!user)
+  }
+  useEffect(() => {
+    if (!accueil) return
+    const t = setTimeout(() => setAccueil(false), 1200)
+    return () => clearTimeout(t)
+  }, [accueil])
 
   if (recovering) return <UpdatePasswordPage onDone={endRecovery} />
 
   if (user === undefined) {
     return (
-      <div className="flex min-h-screen items-center justify-center" style={{ background: 'var(--bg-page)' }}>
+      <div className="fond-app flex min-h-screen items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-2" style={{ borderColor: 'var(--border-medium)', borderTopColor: 'var(--accent)' }} />
       </div>
     )
   }
 
-  if (!user) {
+  if (!user || accueil) {
     switch (authPage) {
-      case 'signup':      return <SignupPage onNavigate={setAuthPage} onCheckEmail={checkEmail} />
+      case 'signup':      return <SignupPage onNavigate={setAuthPage} onCheckEmail={checkEmail} reussi={accueil} />
       case 'forgot':      return <ForgotPasswordPage onNavigate={setAuthPage} />
       case 'check-email': return <CheckEmailPage email={pendingEmail} onNavigate={setAuthPage} />
-      case 'local':       return <AccessCodePage onUnlock={signInWithCode} onBack={() => setAuthPage('login')} />
-      default:            return <LoginPage onNavigate={setAuthPage} onCheckEmail={checkEmail} />
+      case 'local':       return <AccessCodePage reussi={accueil} onUnlock={signInWithCode} onBack={() => setAuthPage('login')} />
+      default:            return <LoginPage onNavigate={setAuthPage} onCheckEmail={checkEmail} reussi={accueil} />
     }
   }
 
@@ -439,8 +452,7 @@ function AppInner() {
   return (
     <TooltipProvider delayDuration={350} skipDelayDuration={200}>
     <div
-      className="min-h-screen min-h-dvh"
-      style={{ background: 'var(--bg-page)' }}
+      className="fond-app min-h-screen min-h-dvh"
     >
       {/* Floating left navbar */}
       <FloatingNavbar
@@ -525,6 +537,7 @@ function AppInner() {
 export default function App() {
   return (
     <ThemeProvider>
+      <FondAnime />
       <AuthProvider>
         <AuthGate />
       </AuthProvider>

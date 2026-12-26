@@ -1,11 +1,7 @@
 import { useState } from 'react'
-import { KeyRound } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { getAuthErrorMessage } from '@/lib/authErrors'
-import AuthLayout from './AuthLayout'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import AuthLayout, { BoutonPrincipal, Champ, Erreur } from './AuthLayout'
 
 // Affiché après un clic sur le lien « mot de passe oublié » reçu par email.
 export default function UpdatePasswordPage({ onDone }) {
@@ -27,22 +23,12 @@ export default function UpdatePasswordPage({ onDone }) {
   }
 
   return (
-    <AuthLayout>
-      <h1 className="mb-2 text-center text-xl font-semibold" style={{ color: 'var(--text-primary)' }}>Nouveau mot de passe</h1>
-      <p className="mb-6 text-center text-sm" style={{ color: 'var(--text-tertiary)' }}>Choisis le mot de passe de ton compte Cockpit.</p>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <Label htmlFor="new-password">Nouveau mot de passe</Label>
-          <Input id="new-password" type="password" required autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} />
-        </div>
-        <div>
-          <Label htmlFor="new-password-confirm">Confirmer</Label>
-          <Input id="new-password-confirm" type="password" required autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} />
-        </div>
-        {error && <p className="rounded-lg px-3 py-2 text-xs" style={{ background: 'var(--red-bg)', color: 'var(--red-deep)' }}>{error}</p>}
-        <Button type="submit" size="lg" loading={loading} className="w-full">
-          {!loading && <KeyRound size={15} />} Enregistrer
-        </Button>
+    <AuthLayout titre="Nouveau mot de passe" texte="Choisis le mot de passe de ton compte Cockpit." erreur={error} charge={loading}>
+      <form onSubmit={handleSubmit} className="auth-champs">
+        <Champ id="new-password" label="Mot de passe" type="password" required autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} />
+        <Champ id="new-password-confirm" label="Confirmer" type="password" required autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} />
+        {error && <Erreur>{error}</Erreur>}
+        <BoutonPrincipal charge={loading} enCours="Enregistrement…">Enregistrer</BoutonPrincipal>
       </form>
     </AuthLayout>
   )

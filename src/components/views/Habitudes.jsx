@@ -27,7 +27,7 @@ function HabitRow({ habit }) {
   }
 
   return (
-    <Card className="group flex flex-wrap items-center gap-4 p-4">
+    <Card className="group flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
       <button
         type="button"
         disabled={!due}
@@ -38,7 +38,7 @@ function HabitRow({ habit }) {
       >
         {done ? <Check size={20} strokeWidth={3} /> : habit.emoji}
       </button>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-[60%] flex-1 sm:min-w-0">
         <p className="font-semibold text-[var(--text-primary)]">{habit.name}</p>
         <p className="text-xs text-[var(--text-tertiary)]">
           {habit.days?.length ? habit.days.map(d => WEEKDAYS[d - 1]).join(' ') : 'Tous les jours'}{habit.time ? ` · ⏰ ${habit.time}` : ''}
@@ -85,7 +85,7 @@ function PrayerTracker() {
             <button key={p.id} type="button" onClick={() => dispatch({ type: 'LOG_PRAYER', payload: { date: today, prayer: p.id, status: cycle[st] } })}
               className="rounded-2xl px-2 py-3 text-center transition-colors"
               style={st ? { background: colors[st], color: '#fff' } : { background: 'var(--bg-card-soft)', color: 'var(--text-secondary)' }}>
-              <span className="block text-sm font-semibold">{p.label}</span>
+              <span className="block text-xs font-semibold sm:text-sm">{p.label}</span>
               <span className="block text-[10px] opacity-80">{st === 'ontime' ? "À l'heure" : st === 'late' ? 'En retard' : st === 'missed' ? 'Manquée' : state.settings?.prayerTimes?.[p.id]}</span>
             </button>
           )

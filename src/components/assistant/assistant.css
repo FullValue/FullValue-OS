@@ -334,3 +334,5 @@
 @media (prefers-reduced-motion: reduce) {
   .ai-orb, .ai-orb::after, .ai-orb::before, .ai-orb__eyes, .ai-orb__eyes i, .ai-fab__badge::before, .ai-typing i { animation: none !important; }
 }
+/* Téléphone en paysage : l'orbe seul, sans masquer le peu de hauteur disponible. */
+@media (max-height: 500px) { .ai-fab--desktop { right: 14px; bottom: 14px; padding: 5px; } .ai-fab__label { display: none; } }

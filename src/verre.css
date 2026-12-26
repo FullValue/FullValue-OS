@@ -1,0 +1,133 @@
+/* ─── Ambiance : fond animé et cartes en verre ────────────────────────────────
+   Réglée par html[data-fond] et html[data-verre] (src/lib/ambiance.js). Sans fond animé : un dégradé discret et du grain.
+   Matière : voile teinté, flou et saturation du fond, liseré plus vif en haut à gauche, ombre douce.
+   Le verre s'obtient en rendant translucides les jetons de surface ; seules les cartes floutent ce qu'il y a derrière. */
+.fond-app { background: var(--bg-page); }
+html[data-fond] .fond-app { background: transparent; }
+
+.fond-anime {
+  position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  background: radial-gradient(90% 90% at 12% 30%, #1c49d8 0%, transparent 62%), radial-gradient(80% 90% at 95% 60%, #c2501f 0%, transparent 60%), #070b17;
+}
+[data-theme="light"]:not([data-arc="winter"]) .fond-anime {
+  background: radial-gradient(90% 90% at 12% 30%, #c4d5ff 0%, transparent 62%), radial-gradient(80% 90% at 95% 60%, #ffd9c4 0%, transparent 60%), #eef2fa;
+}
+/* Fond « Aucun » : les teintes d'origine, un halo de bleu très doux et du grain. */
+html[data-fond="aucun"] .fond-anime { background: var(--grain), radial-gradient(70% 60% at 82% -8%, #1b2f6b 0%, transparent 70%), radial-gradient(60% 55% at 8% 108%, #1a2147 0%, transparent 72%), linear-gradient(180deg, #0d1220 0%, #090c15 100%); }
+html[data-fond="aucun"][data-theme="light"]:not([data-arc="winter"]) .fond-anime { background: var(--grain), radial-gradient(70% 60% at 82% -8%, #cddcff 0%, transparent 70%), radial-gradient(60% 55% at 8% 108%, #dfe3f7 0%, transparent 72%), linear-gradient(180deg, #f1f3f8 0%, #e6e9f0 100%); }
+.fond-anime canvas { display: block; width: 100%; height: 100%; }
+
+/* Transparence choisie : part du voile sur les cartes. */
+html[data-fond] {
+  --voile: 0.56;
+  --flou: 26px;
+  --bg-card: rgba(255,255,255,var(--voile));
+  --bg-surface: rgba(255,255,255,0.88);
+  --bg-card-soft: rgba(255,255,255,0.5);
+  --bg-input: rgba(255,255,255,0.55);
+  --bg-sidebar: rgba(255,255,255,0.34);
+  --bg-material: rgba(250,251,255,0.84);
+  --border-soft: rgba(24,42,92,0.11);
+  --border-medium: rgba(24,42,92,0.18);
+  --text-secondary: #3a4356;
+  --text-tertiary: #515b70;
+  --verre-vif: rgba(255,255,255,0.98);
+  --verre-moyen: rgba(255,255,255,0.6);
+  --verre-doux: rgba(255,255,255,0.16);
+  --verre-bas: rgba(255,255,255,0.7);
+  --verre-ombre: 0 10px 30px rgba(20,40,100,0.12);
+  --verre-bouton: rgba(255,255,255,0.62);
+  --verre-bouton-vif: rgba(255,255,255,0.9);
+  --shadow-card: var(--verre-ombre);
+  --shadow-card-hover: 0 16px 40px rgba(20,40,100,0.18);
+  --glass-fill: rgba(255,255,255,0.5);
+}
+html[data-fond] { --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.55 0 0 0 0.34 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.28'/%3E%3C/svg%3E"); }
+html[data-fond][data-verre="leger"] { --voile: 0.38; }
+html[data-fond][data-verre="dense"] { --voile: 0.78; }
+
+html[data-fond][data-theme="dark"], html[data-fond][data-arc="winter"] {
+  --voile: 0.44;
+  --bg-card: rgba(12,15,30,var(--voile));
+  --bg-surface: rgba(19,25,44,0.9);
+  --bg-card-soft: rgba(255,255,255,0.08);
+  --bg-input: rgba(6,9,20,0.4);
+  --bg-sidebar: rgba(10,14,30,0.34);
+  --bg-material: rgba(16,21,39,0.82);
+  --border-soft: rgba(255,255,255,0.1);
+  --border-medium: rgba(255,255,255,0.18);
+  --text-secondary: #d5daea;
+  --text-tertiary: #b7bfd4;
+  --verre-vif: rgba(255,255,255,0.62);
+  --verre-moyen: rgba(255,255,255,0.26);
+  --verre-doux: rgba(255,255,255,0.05);
+  --verre-bas: rgba(255,255,255,0.24);
+  --verre-ombre: 0 10px 30px rgba(4,8,20,0.28);
+  --verre-bouton: rgba(255,255,255,0.09);
+  --serie-a: #dbe6ff;
+  --verre-bouton-vif: rgba(255,255,255,0.17);
+  --shadow-card-hover: 0 16px 40px rgba(4,8,20,0.42);
+  --glass-fill: rgba(16,21,40,0.46);
+}
+html[data-fond][data-theme="dark"][data-verre="leger"], html[data-fond][data-arc="winter"][data-verre="leger"] { --voile: 0.26; }
+html[data-fond][data-theme="dark"][data-verre="dense"], html[data-fond][data-arc="winter"][data-verre="dense"] { --voile: 0.68; }
+
+/* Sur le fond calme et sombre, un voile clair détache la carte ; un voile sombre la creuserait. */
+html[data-fond="aucun"][data-theme="dark"], html[data-fond="aucun"][data-arc="winter"] { --bg-card: rgba(255,255,255,calc(var(--voile) * 0.16)); --bg-sidebar: rgba(255,255,255,0.045); --glass-fill: rgba(255,255,255,0.08); }
+
+/* Les cartes : tout ce qui porte à la fois le fond et l'ombre « carte », et les cartes au style en ligne. */
+html[data-fond] :is(.bg-\[var\(--bg-card\)\].shadow-\[var\(--shadow-card\)\], .rounded-2xl[style*="background: var(--bg-card)"], .rounded-2xl[style*="background: var(--c-card)"], .rounded-2xl[style*="background: var(--bg-surface)"]) {
+  border-color: transparent;
+  -webkit-backdrop-filter: blur(var(--flou)) saturate(1.5);
+  backdrop-filter: blur(var(--flou)) saturate(1.5);
+}
+/* Spécificité nulle : une carte déjà « absolute », « sticky » ou « fixed » le reste. */
+:where(html[data-fond]) :where(.bg-\[var\(--bg-card\)\].shadow-\[var\(--shadow-card\)\], .rounded-2xl[style*="background: var(--bg-card)"], .rounded-2xl[style*="background: var(--c-card)"], .rounded-2xl[style*="background: var(--bg-surface)"]) { position: relative; }
+/* Le liseré : un dégradé réduit à un pixel par le masque, vif en haut à gauche, presque éteint au milieu. */
+html[data-fond] :is(.bg-\[var\(--bg-card\)\].shadow-\[var\(--shadow-card\)\], .rounded-2xl[style*="background: var(--bg-card)"], .rounded-2xl[style*="background: var(--c-card)"], .rounded-2xl[style*="background: var(--bg-surface)"], .liquid-glass)::after {
+  content: ''; position: absolute; inset: 0; padding: 1px; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(160deg, var(--verre-vif) 0%, var(--verre-moyen) 18%, var(--verre-doux) 55%, var(--verre-bas) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* Bandeaux, colonnes et groupes d'onglets : même flou, sans liseré. */
+html[data-fond] main .bg-\[var\(--bg-sidebar\)\] { -webkit-backdrop-filter: blur(var(--flou)) saturate(1.5); backdrop-filter: blur(var(--flou)) saturate(1.5); }
+/* Une carte dans une carte laisse passer la première : pas de second flou, inutile et coûteux. */
+html[data-fond] :is(.bg-\[var\(--bg-card\)\].shadow-\[var\(--shadow-card\)\], main .bg-\[var\(--bg-sidebar\)\]) :is(.bg-\[var\(--bg-card\)\].shadow-\[var\(--shadow-card\)\], .bg-\[var\(--bg-sidebar\)\]) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* Une infobulle ou un menu qui déborde de sa carte passe devant les cartes voisines. */
+html[data-fond] .bg-\[var\(--bg-card\)\].shadow-\[var\(--shadow-card\)\]:is(:hover, :focus-within) { z-index: 2; }
+
+/* Blocs intérieurs et boutons secondaires : une teinte sur le verre, pas une plaque opaque. */
+html[data-fond] main [style*="background: var(--bg-page)"], html[data-fond] main .bg-\[var\(--bg-page\)\] { background: var(--bg-card-soft) !important; }
+html[data-fond] main .bg-\[var\(--bg-surface\)\].shadow-\[var\(--shadow-control\)\] { background-color: var(--verre-bouton); }
+html[data-fond] main .bg-\[var\(--bg-surface\)\].shadow-\[var\(--shadow-control\)\]:hover { background-color: var(--verre-bouton-vif); }
+
+/* Menus, fenêtres et panneaux : plus denses, car ils passent au-dessus de texte. */
+html[data-fond] .cockpit-material { background: var(--bg-material); -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6); }
+html[data-fond] :is([role="dialog"], [role="alertdialog"]).bg-\[var\(--bg-surface\)\] { -webkit-backdrop-filter: blur(34px) saturate(1.5); backdrop-filter: blur(34px) saturate(1.5); }
+
+/* Barre latérale : le même bleu, en vitrail. */
+html[data-fond] {
+  --sb-bg: radial-gradient(120% 34% at 25% 0%, rgba(147,180,255,0.34) 0%, transparent 70%),
+    linear-gradient(180deg, rgba(47,95,224,0.78) 0%, rgba(26,67,179,0.7) 30%, rgba(12,34,96,0.68) 66%, rgba(5,12,36,0.74) 100%);
+}
+html[data-fond] .sb11 { -webkit-backdrop-filter: blur(var(--flou)) saturate(1.5); backdrop-filter: blur(var(--flou)) saturate(1.5); }
+
+/* Un parent en fondu couperait le flou des cartes : en verre, la page glisse au lieu de se fondre. */
+html[data-fond] main .animate-fadeIn { animation: verre-page 420ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes verre-page { from { transform: translateY(14px); } to { transform: none; } }
+
+/* Liens et chiffres bleus : assez clairs pour se lire sur le verre sombre. */
+html[data-fond]:is([data-theme="dark"], [data-arc="winter"]) :is(.text-\[var\(--accent\)\], [style*="color: var(--accent)"]:not([style*="background"], [style*="border-color"])) { color: #a9c2ff !important; }
+
+@media (prefers-reduced-transparency: reduce) {
+  html[data-fond] { --voile: 0.95; }
+  html[data-fond][data-theme="dark"], html[data-fond][data-arc="winter"] { --voile: 0.95; }
+}
+
+/* ─── Typographie façon macOS ───
+   Les petits titres en capitales espacées deviennent des intitulés en minuscules ; la barre latérale garde les siens. */
+.uppercase:not(.sb11 *) { text-transform: none; letter-spacing: 0 !important; }
+.uppercase:is(.text-\[9px\], .text-\[10px\], .text-\[11px\]):not(.sb11 *) { font-size: 12px; }
+main h1.font-semibold { font-weight: 700; letter-spacing: -0.022em; }

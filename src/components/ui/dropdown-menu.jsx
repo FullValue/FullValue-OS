@@ -20,7 +20,7 @@ export const DropdownMenuContent = forwardRef(function DropdownMenuContent(
         ref={ref}
         sideOffset={sideOffset}
         className={cn(
-          'z-[110] min-w-[10rem] overflow-hidden rounded-xl border border-[var(--border-soft)] cockpit-material bg-[var(--bg-material)] backdrop-blur-xl p-1 shadow-[var(--shadow-float)] animate-popIn',
+          'z-[110] min-w-[10rem] overflow-hidden rounded-[14px] border border-[var(--border-soft)] cockpit-material bg-[var(--bg-material)] backdrop-blur-xl p-[5px] shadow-[var(--shadow-float)] animate-popIn',
           className
         )}
         {...props}
@@ -37,10 +37,10 @@ export const DropdownMenuItem = forwardRef(function DropdownMenuItem(
     <DropdownMenuPrimitive.Item
       ref={ref}
       className={cn(
-        'relative flex cursor-pointer select-none items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm outline-none transition-colors',
+        'relative flex cursor-pointer select-none items-center gap-2 rounded-[8px] px-2.5 py-[5px] text-[13px] outline-none ',
         destructive
-          ? 'text-[var(--red-deep)] focus:bg-[var(--red-bg)]'
-          : 'text-[var(--text-primary)] focus:bg-[rgba(var(--ink),0.06)]',
+          ? 'text-[var(--red-deep)] focus:bg-[#e5484d] focus:text-white focus:[&_svg]:text-white'
+          : 'text-[var(--text-primary)] focus:bg-[var(--accent)] focus:text-[var(--on-accent)] focus:[&_svg]:text-[var(--on-accent)] focus:[&_span]:text-[var(--on-accent)]',
         'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
         inset && 'pl-8',
         className
@@ -59,7 +59,7 @@ export const DropdownMenuCheckboxItem = forwardRef(function DropdownMenuCheckbox
       ref={ref}
       checked={checked}
       className={cn(
-        'relative flex cursor-pointer select-none items-center rounded-lg py-1.5 pl-8 pr-2 text-sm text-[var(--text-primary)] outline-none transition-colors focus:bg-[rgba(var(--ink),0.06)] data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+        'relative flex cursor-pointer select-none items-center rounded-[8px] py-[5px] pl-8 pr-2 text-[13px] text-[var(--text-primary)] outline-none  focus:bg-[var(--accent)] focus:text-[var(--on-accent)] focus:[&_svg]:text-[var(--on-accent)] focus:[&_span]:text-[var(--on-accent)] data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
         className
       )}
       {...props}
@@ -82,7 +82,7 @@ export const DropdownMenuRadioItem = forwardRef(function DropdownMenuRadioItem(
     <DropdownMenuPrimitive.RadioItem
       ref={ref}
       className={cn(
-        'relative flex cursor-pointer select-none items-center rounded-lg py-1.5 pl-8 pr-2 text-sm text-[var(--text-primary)] outline-none transition-colors focus:bg-[rgba(var(--ink),0.06)] data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+        'relative flex cursor-pointer select-none items-center rounded-[8px] py-[5px] pl-8 pr-2 text-[13px] text-[var(--text-primary)] outline-none  focus:bg-[var(--accent)] focus:text-[var(--on-accent)] focus:[&_svg]:text-[var(--on-accent)] focus:[&_span]:text-[var(--on-accent)] data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
         className
       )}
       {...props}
@@ -105,7 +105,7 @@ export const DropdownMenuLabel = forwardRef(function DropdownMenuLabel(
     <DropdownMenuPrimitive.Label
       ref={ref}
       className={cn(
-        'px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]',
+        'px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-tertiary)]',
         inset && 'pl-8',
         className
       )}
@@ -139,7 +139,7 @@ export const DropdownMenuSubTrigger = forwardRef(function DropdownMenuSubTrigger
     <DropdownMenuPrimitive.SubTrigger
       ref={ref}
       className={cn(
-        'flex cursor-pointer select-none items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-[var(--text-primary)] outline-none focus:bg-[rgba(var(--ink),0.06)] data-[state=open]:bg-[rgba(var(--ink),0.06)]',
+        'flex cursor-pointer select-none items-center gap-2 rounded-[8px] px-2.5 py-[5px] text-[13px] text-[var(--text-primary)] outline-none focus:bg-[var(--accent)] focus:text-[var(--on-accent)] focus:[&_svg]:text-[var(--on-accent)] focus:[&_span]:text-[var(--on-accent)] data-[state=open]:bg-[rgba(var(--ink),0.08)]',
         inset && 'pl-8',
         className
       )}
@@ -159,7 +159,7 @@ export const DropdownMenuSubContent = forwardRef(function DropdownMenuSubContent
     <DropdownMenuPrimitive.SubContent
       ref={ref}
       className={cn(
-        'z-[110] min-w-[9rem] overflow-hidden rounded-xl border border-[var(--border-soft)] cockpit-material bg-[var(--bg-material)] backdrop-blur-xl p-1 shadow-[var(--shadow-float)] animate-popIn',
+        'z-[110] min-w-[9rem] overflow-hidden rounded-[14px] border border-[var(--border-soft)] cockpit-material bg-[var(--bg-material)] backdrop-blur-xl p-[5px] shadow-[var(--shadow-float)] animate-popIn',
         className
       )}
       {...props}

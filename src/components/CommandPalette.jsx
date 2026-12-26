@@ -5,11 +5,12 @@ import {
   Keyboard, Folder, LayoutGrid, Play, Database, Building2, HardDrive, Repeat, Target, KanbanSquare, Receipt, Trophy, Mountain, Clapperboard, ShoppingBag, Bot, Landmark,
 } from 'lucide-react'
 import {
-  CommandDialog, CommandInput, CommandList, CommandEmpty,
-  CommandGroup, CommandItem, CommandShortcut, CommandSeparator,
+  CommandDialog, CommandInput, CommandList, CommandGroup, CommandItem,
 } from '@/components/ui/command'
 import { useStore } from '@/store/useStore'
 import { parseQuickAdd, parsePreview } from '@/lib/quickadd'
+import { pickNextAction } from '@/lib/priorities'
+import { localDateStr } from '@/lib/backup'
 import { toast } from '@/lib/toast'
 
 const PAGES = [
@@ -39,6 +40,16 @@ const PAGES = [
   { id: 'import', label: 'Import bulk', Icon: FileJson },
   { id: 'migrate', label: 'Migration Supabase', Icon: Database },
 ]
+
+function Ligne({ Icon, emoji, children, genre, ...props }) {
+  return (
+    <CommandItem {...props}>
+      <span className="spotlight-icone">{emoji || <Icon size={19} strokeWidth={1.6} aria-hidden="true" />}</span>
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+      {genre && <span className="spotlight-genre">{genre}</span>}
+    </CommandItem>
+  )
+}
 
 function Chip({ children }) {
   return (
@@ -120,210 +131,75 @@ export default function CommandPalette({
     close()
   }
 
+  const cherche = query.trim()
+  const prochaine = pickNextAction(state.tasks, localDateStr())
+  const nouveauRdv = () => { go('rendez-vous'); setTimeout(() => window.dispatchEvent(new Event('cockpit:new-rdv')), 80) }
+
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
-      <CommandInput
-        value={query}
-        onValueChange={setQuery}
-        placeholder="Rechercher, naviguer ou créer…  (#projet !haute demain)"
-      />
+      <CommandInput value={query} onValueChange={setQuery} placeholder="Rechercher" />
       <CommandList>
-        <CommandEmpty>Aucun résultat — Entrée pour créer la tâche.</CommandEmpty>
-
-        {query.trim() && (
-          <CommandGroup heading="Créer">
-            <CommandItem value={`creer-tache ${query}`} onSelect={createTask}>
-              <Plus size={15} className="text-[var(--violet-deep)]" />
-              <span className="truncate">
-                Créer la tâche <span className="font-medium">« {parsed.title || query} »</span>
-              </span>
-              <span className="ml-auto flex shrink-0 items-center gap-1">
-                {chips.map((c, i) => (
-                  <Chip key={i}>{c.label}</Chip>
-                ))}
-              </span>
-            </CommandItem>
-            <CommandItem value={`capturer-inbox ${query}`} onSelect={captureInbox}>
-              <Zap size={15} className="text-[var(--yellow-deep)]" />
-              <span className="truncate">
-                Capturer <span className="font-medium">« {query} »</span> dans l’Inbox
-              </span>
-            </CommandItem>
+        {!cherche && prochaine && (
+          <CommandGroup heading="Suggestion">
+            <Ligne value="suggestion prochaine action" Icon={Play} genre="Lancer le chrono" onSelect={() => { onStartTask?.(prochaine.projectId, prochaine.id); close() }}>{prochaine.title}</Ligne>
           </CommandGroup>
         )}
 
-        <CommandGroup heading="Navigation">
-          {PAGES.map(p => (
-            <CommandItem key={p.id} value={`page ${p.label}`} onSelect={() => go(p.id)}>
-              <p.Icon size={15} className="text-[var(--text-tertiary)]" />
-              {p.label}
-              {p.kbd && <CommandShortcut>{p.kbd}</CommandShortcut>}
-            </CommandItem>
-          ))}
-          {state.projects.map(p => (
-            <CommandItem
-              key={p.id}
-              value={`projet ${p.name}`}
-              onSelect={() => go(`projet_${p.id}`)}
-            >
-              <span className="flex h-[15px] w-[15px] items-center justify-center text-[13px] leading-none">
-                {p.emoji || <Folder size={15} />}
-              </span>
-              {p.name}
-              <span className="ml-auto text-[10px] text-[var(--text-tertiary)]">Projet</span>
-            </CommandItem>
-          ))}
+        <CommandGroup heading="Pages">
+          {PAGES.map(p => <Ligne key={p.id} value={`page ${p.label}`} Icon={p.Icon} genre={p.kbd || 'Page'} onSelect={() => go(p.id)}>{p.label}</Ligne>)}
+          {state.projects.map(p => <Ligne key={p.id} value={`projet ${p.name}`} Icon={Folder} emoji={p.emoji} genre="Projet" onSelect={() => go(`projet_${p.id}`)}>{p.name}</Ligne>)}
         </CommandGroup>
 
-        <CommandSeparator />
-
-        <CommandGroup heading="Actions">
-          <CommandItem value="action nouveau rendez-vous rdv ajouter" onSelect={() => { go('rendez-vous'); setTimeout(() => window.dispatchEvent(new Event('cockpit:new-rdv')), 80) }}>
-            <CalendarClock size={15} className="text-[var(--text-tertiary)]" />
-            Nouveau rendez-vous
-          </CommandItem>
-          <CommandItem value="action session demarrer timer" onSelect={() => go('sessions')}>
-            <Play size={15} className="text-[var(--green-deep)]" />
-            Démarrer une session
-          </CommandItem>
-          <CommandItem
-            value="action mode focus"
-            onSelect={() => {
-              onOpenFocus?.()
-              close()
-            }}
-          >
-            <Focus size={15} className="text-[var(--text-tertiary)]" />
-            Mode focus
-          </CommandItem>
-          <CommandItem
-            value="action cloture journee bilan"
-            onSelect={() => {
-              onOpenClosing?.()
-              close()
-            }}
-          >
-            <ClipboardCheck size={15} className="text-[var(--text-tertiary)]" />
-            Clôturer la journée
-          </CommandItem>
-          <CommandItem
-            value="action theme sombre clair dark light"
-            onSelect={() => {
-              onToggleTheme?.()
-              close()
-            }}
-          >
-            {theme === 'dark' ? (
-              <Sun size={15} className="text-[var(--yellow-deep)]" />
-            ) : (
-              <Moon size={15} className="text-[var(--text-tertiary)]" />
-            )}
-            {theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'}
-          </CommandItem>
-          <CommandItem
-            value="action raccourcis clavier aide"
-            onSelect={() => {
-              onOpenShortcuts?.()
-              close()
-            }}
-          >
-            <Keyboard size={15} className="text-[var(--text-tertiary)]" />
-            Raccourcis clavier
-            <CommandShortcut>?</CommandShortcut>
-          </CommandItem>
-        </CommandGroup>
-
-        {query.trim().length > 1 && openTasks.length > 0 && (
-          <>
-            <CommandSeparator />
-            <CommandGroup heading="Tâches ouvertes">
-              {openTasks.map(t => {
-                const proj = projectById[t.projectId]
-                return (
-                  <CommandItem
-                    key={t.id}
-                    value={`tache ${t.title} ${proj?.name || ''}`}
-                    onSelect={() => {
-                      onStartTask?.(t.projectId, t.id)
-                      close()
-                    }}
-                  >
-                    <span
-                      className="h-2 w-2 shrink-0 rounded-full"
-                      style={{ background: proj?.color || 'var(--text-tertiary)' }}
-                    />
-                    <span className="truncate">{t.title}</span>
-                    <span className="ml-auto shrink-0 text-[10px] text-[var(--text-tertiary)]">
-                      Session ↵
-                    </span>
-                  </CommandItem>
-                )
-              })}
-            </CommandGroup>
-          </>
+        {cherche && openTasks.length > 0 && (
+          <CommandGroup heading="Tâches">
+            {openTasks.map(t => {
+              const proj = projectById[t.projectId]
+              return <Ligne key={t.id} value={`tache ${t.title} ${proj?.name || ''} ${t.id}`} Icon={CheckSquare} genre="Lancer le chrono" onSelect={() => { onStartTask?.(t.projectId, t.id); close() }}>{t.title}</Ligne>
+            })}
+          </CommandGroup>
         )}
-
-        {query.trim().length > 1 && state.clients.length > 0 && (
+        {cherche && state.clients.length > 0 && (
           <CommandGroup heading="Clients">
-            {state.clients.map(c => (
-              <CommandItem
-                key={c.id}
-                value={`client ${c.name} ${c.city || ''}`}
-                onSelect={() => go('ulycom_clients')}
-              >
-                <Users size={15} className="text-[var(--text-tertiary)]" />
-                <span className="truncate">{c.name}</span>
-                {c.city && (
-                  <span className="ml-auto text-[10px] text-[var(--text-tertiary)]">{c.city}</span>
-                )}
-              </CommandItem>
-            ))}
+            {state.clients.map(c => <Ligne key={c.id} value={`client ${c.name} ${c.city || ''} ${c.id}`} Icon={Users} genre={c.city || 'Client'} onSelect={() => go('ulycom_clients')}>{c.name}</Ligne>)}
           </CommandGroup>
         )}
-
-        {query.trim().length > 1 && state.appointments.length > 0 && (
+        {cherche && state.appointments.length > 0 && (
           <CommandGroup heading="Rendez-vous">
             {[...state.appointments].sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || ''))).slice(0, 30).map(a => (
-              <CommandItem key={a.id} value={`rendez-vous rdv ${a.title} ${a.location || ''} ${a.date}`} onSelect={() => go('rendez-vous')}>
-                <CalendarClock size={15} className="text-[var(--text-tertiary)]" />
-                <span className="truncate">{a.title}</span>
-                <span className="ml-auto text-[10px] text-[var(--text-tertiary)]">{(a.date || '').split('-').reverse().join('/')} · {a.time}</span>
-              </CommandItem>
+              <Ligne key={a.id} value={`rendez-vous rdv ${a.title} ${a.location || ''} ${a.date} ${a.id}`} Icon={CalendarClock} genre={`${(a.date || '').split('-').reverse().join('/')} ${a.time || ''}`} onSelect={() => go('rendez-vous')}>{a.title}</Ligne>
             ))}
           </CommandGroup>
         )}
-
-        {query.trim().length > 1 && state.resources.length > 0 && (
+        {cherche && state.resources.length > 0 && (
           <CommandGroup heading="Ressources">
-            {state.resources.slice(0, 20).map(r => (
-              <CommandItem
-                key={r.id}
-                value={`ressource ${r.title} ${r.category || ''} ${r.tag || ''}`}
-                onSelect={() => go('hub-ressources')}
-              >
-                <BookOpen size={15} className="text-[var(--text-tertiary)]" />
-                <span className="truncate">{r.title}</span>
-                <span className="ml-auto text-[10px] text-[var(--text-tertiary)]">{r.type}</span>
-              </CommandItem>
-            ))}
+            {state.resources.slice(0, 20).map(r => <Ligne key={r.id} value={`ressource ${r.title} ${r.category || ''} ${r.tag || ''} ${r.id}`} Icon={BookOpen} genre="Ressource" onSelect={() => go('hub-ressources')}>{r.title}</Ligne>)}
           </CommandGroup>
+        )}
+
+        <CommandGroup heading="Actions">
+          <Ligne value="action nouveau rendez-vous rdv ajouter" Icon={CalendarClock} genre="Action" onSelect={nouveauRdv}>Nouveau rendez-vous</Ligne>
+          <Ligne value="action session demarrer timer chrono" Icon={Play} genre="Action" onSelect={() => go('sessions')}>Démarrer une session</Ligne>
+          <Ligne value="action mode focus concentration" Icon={Focus} genre="Action" onSelect={() => { onOpenFocus?.(); close() }}>Mode focus</Ligne>
+          <Ligne value="action cloture journee bilan" Icon={ClipboardCheck} genre="Action" onSelect={() => { onOpenClosing?.(); close() }}>Clôturer la journée</Ligne>
+          <Ligne value="action theme sombre clair dark light" Icon={theme === 'dark' ? Sun : Moon} genre="Réglage" onSelect={() => { onToggleTheme?.(); close() }}>{theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'}</Ligne>
+          <Ligne value="action raccourcis clavier aide" Icon={Keyboard} genre="Aide" onSelect={() => { onOpenShortcuts?.(); close() }}>Raccourcis clavier</Ligne>
+        </CommandGroup>
+
+        {/* Toujours proposé en dernier : la recherche sert aussi à noter. */}
+        {cherche && (
+        <CommandGroup heading="Créer" forceMount>
+          <CommandItem forceMount value={`creer-tache ${query}`} onSelect={createTask}>
+            <span className="spotlight-icone"><Plus size={19} strokeWidth={1.6} aria-hidden="true" /></span>
+            <span className="min-w-0 flex-1 truncate">Créer la tâche « {parsed.title || query} »</span>
+            <span className="flex shrink-0 items-center gap-1">{chips.map((c, i) => <Chip key={i}>{c.label}</Chip>)}</span>
+          </CommandItem>
+          <CommandItem forceMount value={`capturer-inbox ${query}`} onSelect={captureInbox}>
+            <span className="spotlight-icone"><Zap size={19} strokeWidth={1.6} aria-hidden="true" /></span>
+            <span className="min-w-0 flex-1 truncate">Noter « {query} » dans l’Inbox</span>
+          </CommandItem>
+        </CommandGroup>
         )}
       </CommandList>
-
-      <div className="flex items-center gap-3 border-t border-[var(--border-soft)] px-4 py-2 text-[10px] text-[var(--text-tertiary)]">
-        <span className="flex items-center gap-1">
-          <kbd>↑↓</kbd> naviguer
-        </span>
-        <span className="flex items-center gap-1">
-          <kbd>↵</kbd> valider
-        </span>
-        <span className="flex items-center gap-1">
-          <kbd>esc</kbd> fermer
-        </span>
-        <span className="ml-auto hidden sm:inline">
-          Astuce : <span className="font-mono">#projet !haute demain</span>
-        </span>
-      </div>
     </CommandDialog>
   )
 }

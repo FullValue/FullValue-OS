@@ -1,0 +1,100 @@
+/* Page d'accès : grande carte, champs en pilule, et Pip accoudé à son bord. */
+.auth-page { display: flex; min-height: 100vh; min-height: 100dvh; align-items: center; justify-content: center; padding: 196px 16px 40px; }
+.auth-bloc { position: relative; width: 100%; max-width: 600px; }
+.auth-carte {
+  position: relative; z-index: 1; border-radius: 32px; padding: 44px; color: var(--text-primary);
+  background: var(--auth-carte); border: 1px solid var(--auth-bord);
+  -webkit-backdrop-filter: blur(30px) saturate(1.5); backdrop-filter: blur(30px) saturate(1.5);
+  box-shadow: 0 24px 70px -20px rgba(4,8,20,0.45);
+}
+.auth-page { --auth-carte: rgba(251,250,248,0.84); --auth-bord: rgba(0,0,0,0.06); --auth-champ: rgba(20,24,40,0.05); --auth-champ-bord: rgba(20,24,40,0.12); --auth-champ-actif: #fff; }
+:is([data-theme="dark"], [data-arc="winter"]) .auth-page { --auth-carte: rgba(17,20,33,0.72); --auth-bord: rgba(255,255,255,0.14); --auth-champ: rgba(255,255,255,0.07); --auth-champ-bord: rgba(255,255,255,0.14); --auth-champ-actif: rgba(255,255,255,0.12); }
+
+.auth-surtitre { font-family: var(--font-mono); font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--text-tertiary); }
+.auth-titre { margin-top: 10px; font-size: 40px; font-weight: 500; line-height: 1.1; letter-spacing: -1.2px; }
+.auth-texte { margin-top: 12px; max-width: 46ch; font-size: 15px; line-height: 1.5; color: var(--text-secondary); }
+
+.auth-champs { display: grid; gap: 12px; }
+.auth-champ {
+  position: relative; display: flex; min-height: 56px; align-items: center; padding: 0 22px; border-radius: 28px;
+  background: var(--auth-champ); border: 1px solid var(--auth-champ-bord); transition: background-color 160ms ease, border-color 160ms ease;
+}
+.auth-champ:focus-within { background: var(--auth-champ-actif); border-color: var(--text-primary); }
+.auth-champ[data-erreur] { border-color: var(--red-deep); background: color-mix(in srgb, var(--red-deep) 10%, transparent); animation: auth-non 600ms ease-out; }
+.auth-champ label { flex: none; width: 112px; font-size: 14px; color: var(--text-secondary); }
+.auth-champ input { flex: 1; min-width: 0; height: 54px; border: 0; background: transparent; font-size: 17px; color: var(--text-primary); outline: none; }
+.auth-champ input::placeholder { color: var(--text-tertiary); opacity: 0.8; }
+/* Le remplissage automatique garde la couleur du champ, sans plaque ajoutée par le navigateur. */
+.auth-page .auth-champ input:is(:-webkit-autofill, :-webkit-autofill:hover, :-webkit-autofill:focus) { -webkit-box-shadow: none !important; -webkit-text-fill-color: var(--text-primary) !important; transition: background-color 99999s; }
+.auth-indication { flex: none; margin-left: 10px; font-size: 13px; color: var(--red-deep); animation: auth-flou 260ms ease-out; }
+.auth-erreur { display: flex; gap: 10px; padding: 12px 18px; border-radius: 20px; font-size: 14px; line-height: 1.45; background: color-mix(in srgb, var(--red-deep) 12%, transparent); color: var(--red-deep); animation: auth-flou 260ms ease-out; }
+.auth-erreur svg { flex: none; margin-top: 2px; }
+.auth-succes { padding: 12px 18px; border-radius: 20px; font-size: 14px; line-height: 1.45; background: var(--green-bg); color: var(--green-deep); }
+
+.auth-bouton {
+  display: flex; width: 100%; height: 56px; align-items: center; justify-content: center; gap: 10px; border-radius: 28px;
+  background: var(--active-bg); color: var(--active-text); font-size: 17px; font-weight: 500; transition: transform 160ms ease, opacity 160ms ease;
+}
+.auth-bouton:hover:not(:disabled) { opacity: 0.88; }
+.auth-bouton:active:not(:disabled) { transform: scale(0.98); }
+.auth-bouton:disabled { cursor: progress; }
+.auth-liens { display: grid; grid-template-columns: repeat(2, auto); justify-content: space-between; gap: 2px 20px; margin-top: 18px; }
+.auth-lien:nth-child(even) { text-align: right; }
+.auth-lien { min-height: 36px; font-size: 14px; color: var(--text-secondary); text-align: left; }
+.auth-lien:hover { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; }
+.auth-lien:disabled { opacity: 0.5; }
+
+@keyframes auth-non { 0%, 100% { transform: none; } 15% { transform: translateX(7px); } 35% { transform: translateX(-6px); } 55% { transform: translateX(4px); } 75% { transform: translateX(-2px); } }
+@keyframes auth-flou { from { opacity: 0; filter: blur(4px); transform: translateY(6px); } to { opacity: 1; filter: none; transform: none; } }
+
+/* ─── Pip ─── repère de 200 × 190, accoudé en haut à droite de la carte. */
+.pip-scene { position: absolute; right: 40px; top: -138px; width: 200px; height: 190px; pointer-events: none; }
+.pip-derriere { position: absolute; inset: 0; z-index: 0; }
+.pip-devant { position: absolute; inset: 0; z-index: 2; }
+/* La scène ne crée pas de plan à elle : le corps reste derrière la carte, les mains devant. */
+.pip-corps { position: absolute; inset: 0; transform-origin: 100px 190px; }
+.pip-antenne { position: absolute; left: 96px; top: -32px; width: 8px; height: 38px; transform-origin: 4px 38px; }
+.pip-tige { position: absolute; left: 2px; top: 6px; width: 4px; height: 34px; border-radius: 2px; background: linear-gradient(90deg, #c9c5bc, #e4e1da 50%, #bdb8ae); }
+.pip-boule, .pip-boule-lumiere { position: absolute; left: -7px; top: -10px; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #fff 0 18%, #eeebe5 46%, #c8c3b9 100%); }
+.pip-boule-lumiere { opacity: 0; background: radial-gradient(circle at 36% 32%, #f2fff9 0 16%, #8ff0c2 52%, #3fbf86 100%); }
+.pip-halo { position: absolute; left: -23px; top: -26px; width: 54px; height: 54px; border-radius: 50%; opacity: 0; background: radial-gradient(circle, rgba(143,240,194,0.55), rgba(143,240,194,0) 70%); }
+.pip-boule-lumiere, .pip-halo, .pip-oreille b { transition: opacity 220ms ease; }
+.pip-oreille { position: absolute; top: 54px; width: 22px; height: 60px; border-radius: 11px; background: linear-gradient(90deg, #cfcbc2 0%, #ebe8e2 55%, #f6f4f0 100%); }
+.pip-oreille.gauche { left: -12px; }
+.pip-oreille.droite { right: -12px; transform: scaleX(-1); }
+.pip-oreille i, .pip-oreille b { position: absolute; left: 6px; top: 24px; width: 6px; height: 12px; border-radius: 3px; background: #bfbab0; }
+.pip-oreille b { background: #8ff0c2; opacity: 0; }
+[data-lumiere="rouge"] .pip-boule-lumiere { background: radial-gradient(circle at 36% 32%, #fff1ef 0 16%, #ff7a6e 52%, #e5484d 100%); }
+[data-lumiere="rouge"] .pip-halo { background: radial-gradient(circle, rgba(255,110,100,0.55), rgba(255,110,100,0) 70%); }
+[data-lumiere="rouge"] .pip-oreille b { background: #ff6b61; }
+.pip-tete {
+  position: absolute; left: 0; top: 0; width: 200px; height: 172px; border-radius: 74px;
+  background: radial-gradient(140% 120% at 30% 16%, #fff 0%, #f4f2ee 36%, #e2dfd8 78%, #d3cfc6 100%);
+  box-shadow: inset -12px -16px 28px rgba(70,60,40,0.12), inset 10px 12px 20px rgba(255,255,255,0.95), inset 0 -2px 0 rgba(0,0,0,0.04);
+}
+.pip-reflet { position: absolute; left: 30px; top: 10px; width: 84px; height: 22px; border-radius: 50%; background: radial-gradient(ellipse, rgba(255,255,255,0.95), rgba(255,255,255,0) 70%); filter: blur(2px); }
+.pip-cadre { position: absolute; left: 14px; top: 16px; width: 172px; height: 132px; border-radius: 56px; background: linear-gradient(160deg, #2a2b2e, #111214 60%, #1c1d20); }
+.pip-ecran { position: absolute; left: 18px; top: 20px; width: 164px; height: 124px; overflow: hidden; border-radius: 52px; background: radial-gradient(120% 120% at 50% 40%, #121316 0%, #0a0a0b 70%); }
+.pip-ecran canvas { position: absolute; left: 0; top: 0; width: 164px; height: 124px; }
+.pip-led-halo { filter: blur(4px); opacity: 0.75; }
+.pip-verre { position: absolute; inset: 0; border-radius: 52px; background: radial-gradient(120% 80% at 30% -10%, rgba(255,255,255,0.16), rgba(255,255,255,0) 45%), linear-gradient(0deg, rgba(255,255,255,0.04), rgba(255,255,255,0) 30%); }
+.pip-main {
+  position: absolute; left: 0; top: 0; width: 48px; height: 32px; border-radius: 16px; transition: transform 350ms cubic-bezier(0.3, 1.2, 0.4, 1);
+  background: radial-gradient(130% 130% at 30% 18%, #fff 0%, #f0eee9 45%, #d8d4cb 100%);
+  box-shadow: inset -3px -5px 9px rgba(70,60,40,0.13), inset 3px 3px 6px rgba(255,255,255,0.9), 0 3px 8px rgba(4,8,20,0.18);
+}
+.pip-main i { position: absolute; top: 4px; left: 16px; width: 1.5px; height: 10px; border-radius: 1px; background: rgba(0,0,0,0.1); }
+.pip-main i:nth-child(2) { left: 24px; }
+.pip-main i:nth-child(3) { left: 32px; }
+
+@media (max-width: 639px) {
+  .auth-page { align-items: flex-start; padding: 172px 12px 32px; }
+  .auth-carte { padding: 30px 20px 24px; border-radius: 28px; }
+  .auth-titre { font-size: 32px; letter-spacing: -0.9px; }
+  .auth-champ { padding: 0 18px; }
+  .auth-champ label { width: 98px; }
+  /* « zoom » et non « transform » : un transform créerait un plan, et les mains passeraient derrière la carte. */
+  .pip-scene { right: 24px; zoom: 0.82; }
+}
+@media (prefers-reduced-motion: reduce) { .pip-main { transition: none; } }
+@media (prefers-reduced-transparency: reduce) { .auth-carte { background: var(--bg-surface); -webkit-backdrop-filter: none; backdrop-filter: none; } }

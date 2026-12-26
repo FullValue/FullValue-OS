@@ -190,7 +190,7 @@ function PrayerWidget({ nowMinutes }) {
                 y={p.pt.y + cfg.dy}
                 textAnchor={cfg.anchor}
                 fontSize={9}
-                fontFamily="JetBrains Mono, monospace"
+                fontFamily="inherit"
                 fontWeight={p.isNext ? '700' : '400'}
                 fill={p.isNext ? 'var(--pink-deep)' : 'var(--text-tertiary)'}
               >
@@ -203,7 +203,7 @@ function PrayerWidget({ nowMinutes }) {
                   y={p.pt.y + cfg.dy - 10}
                   textAnchor={cfg.anchor}
                   fontSize={8}
-                  fontFamily="JetBrains Mono, monospace"
+                  fontFamily="inherit"
                   fill="var(--pink-deep)"
                   opacity={0.7}
                 >
@@ -223,9 +223,9 @@ function PrayerWidget({ nowMinutes }) {
         )}
 
         {/* Time axis labels */}
-        <text x="10"  y="124" fontSize={8} fill="var(--text-tertiary)" fontFamily="JetBrains Mono, monospace" textAnchor="start">5h</text>
-        <text x="140" y="124" fontSize={8} fill="var(--text-tertiary)" fontFamily="JetBrains Mono, monospace" textAnchor="middle">13h</text>
-        <text x="270" y="124" fontSize={8} fill="var(--text-tertiary)" fontFamily="JetBrains Mono, monospace" textAnchor="end">21h</text>
+        <text x="10"  y="124" fontSize={8} fill="var(--text-tertiary)" fontFamily="inherit" textAnchor="start">5h</text>
+        <text x="140" y="124" fontSize={8} fill="var(--text-tertiary)" fontFamily="inherit" textAnchor="middle">13h</text>
+        <text x="270" y="124" fontSize={8} fill="var(--text-tertiary)" fontFamily="inherit" textAnchor="end">21h</text>
       </svg>
 
       {/* ── All prayers strip ── */}

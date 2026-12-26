@@ -1,13 +1,9 @@
 import { useState } from 'react'
-import { LogIn, UserRound, Mail } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { getAuthErrorMessage } from '@/lib/authErrors'
-import AuthLayout from './AuthLayout'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import AuthLayout, { BoutonPrincipal, Champ, Erreur } from './AuthLayout'
 
-export default function LoginPage({ onNavigate, onCheckEmail }) {
+export default function LoginPage({ onNavigate, onCheckEmail, reussi }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
@@ -47,85 +43,27 @@ export default function LoginPage({ onNavigate, onCheckEmail }) {
   }
 
   return (
-    <AuthLayout>
-      <h1 className="mb-1 text-center text-xl font-semibold" style={{ color: 'var(--text-primary)' }}>
-        Connexion
-      </h1>
-      <p className="mb-6 text-center text-sm" style={{ color: 'var(--text-tertiary)' }}>
-        Connecte-toi pour synchroniser ton Cockpit sur tous tes appareils. Tes données locales sont conservées et envoyées dans ton compte.
-      </p>
-
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <Label htmlFor="login-email">Email</Label>
-          <Input
-            id="login-email"
-            type="email"
-            required
-            autoComplete="email"
-            placeholder="toi@exemple.com"
-            value={email}
-            onChange={e => setEmail(e.target.value)}
-          />
-        </div>
-
-        <div>
-          <Label htmlFor="login-password">Mot de passe</Label>
-          <Input
-            id="login-password"
-            type="password"
-            required
-            autoComplete="current-password"
-            placeholder="••••••••"
-            value={password}
-            onChange={e => setPassword(e.target.value)}
-          />
-        </div>
-
+    <AuthLayout titre="Content de te revoir" texte="Connecte-toi pour retrouver ton Cockpit sur tous tes appareils." erreur={error} charge={loading} reussi={reussi}>
+      <form onSubmit={handleSubmit} className="auth-champs">
+        <Champ id="login-email" label="Email" type="email" required autoComplete="email" placeholder="toi@exemple.com" value={email} onChange={e => setEmail(e.target.value)} />
+        <Champ id="login-password" label="Mot de passe" type="password" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} />
         {error && (
-          <p className="rounded-lg px-3 py-2 text-xs" style={{ background: 'var(--red-bg)', color: 'var(--red-deep)' }}>
+          <Erreur>
             {error}
             {unconfirmed && (
-              <button type="button" onClick={() => onCheckEmail(email)} className="mt-1 block font-semibold underline">
-                Renvoyer l’email de confirmation
-              </button>
+              <button type="button" onClick={() => onCheckEmail(email)} className="mt-1 block font-semibold underline">Renvoyer l’email de confirmation</button>
             )}
-          </p>
+          </Erreur>
         )}
-
-        <Button type="submit" size="lg" loading={loading} className="w-full">
-          {!loading && <LogIn size={15} />}
-          {loading ? 'Connexion…' : 'Se connecter'}
-        </Button>
-        {linkSent ? (
-          <p className="rounded-lg px-3 py-2 text-center text-xs" style={{ background: 'var(--green-bg)', color: 'var(--green-deep)' }}>
-            Lien envoyé à {email}. Ouvre-le sur cet appareil pour te connecter.
-          </p>
-        ) : (
-          <Button type="button" variant="ghost" size="sm" className="w-full" onClick={sendMagicLink} disabled={loading}>
-            <Mail size={14} /> Mot de passe oublié ? Recevoir un lien de connexion
-          </Button>
-        )}
+        <BoutonPrincipal charge={loading} enCours="Vérification…">Se connecter</BoutonPrincipal>
       </form>
 
-      <div className="my-5 flex items-center gap-3">
-        <div className="h-px flex-1" style={{ background: 'var(--border-soft)' }} />
-        <span className="text-[10px] uppercase tracking-[0.1em]" style={{ color: 'var(--text-tertiary)' }}>ou</span>
-        <div className="h-px flex-1" style={{ background: 'var(--border-soft)' }} />
-      </div>
-
-      <Button type="button" variant="outline" size="lg" className="w-full" onClick={() => onNavigate('local')}>
-        <UserRound size={15} />
-        Continuer en local (sans synchro)
-      </Button>
-
-      <div className="mt-6 flex items-center justify-between text-sm" style={{ color: 'var(--text-tertiary)' }}>
-        <Button type="button" variant="ghost" size="sm" onClick={() => onNavigate('forgot')} className="h-auto p-0 text-[var(--text-tertiary)] hover:bg-transparent hover:text-[var(--text-secondary)]">
-          Mot de passe oublié
-        </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={() => onNavigate('signup')} className="h-auto p-0 font-medium text-[var(--text-tertiary)] hover:bg-transparent hover:text-[var(--text-secondary)]">
-          Créer un compte
-        </Button>
+      {linkSent && <p role="status" className="auth-succes mt-3">Lien envoyé à {email}. Ouvre-le sur cet appareil pour te connecter.</p>}
+      <div className="auth-liens">
+        <button type="button" className="auth-lien" onClick={sendMagicLink} disabled={loading}>Recevoir un lien de connexion</button>
+        <button type="button" className="auth-lien" onClick={() => onNavigate('forgot')}>Mot de passe oublié</button>
+        <button type="button" className="auth-lien" onClick={() => onNavigate('signup')}>Créer un compte</button>
+        <button type="button" className="auth-lien" onClick={() => onNavigate('local')}>Continuer en local</button>
       </div>
     </AuthLayout>
   )

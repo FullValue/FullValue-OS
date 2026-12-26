@@ -54,7 +54,7 @@ export default function StickyTimer({
             </p>
           )}
 
-          <p className="mb-3 font-mono text-3xl font-bold tabular-nums" style={{ color: accent }}>
+          <p className="apple-chiffres mb-3 text-[40px]" style={{ color: accent }}>
             {formatTime(elapsed)}
           </p>
 

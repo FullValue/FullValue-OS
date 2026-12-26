@@ -42,7 +42,7 @@ function IntegrationCard({ Icon, color, name, description, status, children }) {
 
 function CopyLine({ text }) {
   return (
-    <div className="flex items-center gap-2 rounded-xl bg-[var(--bg-card-soft)] px-3 py-2 font-mono text-[11px] text-[var(--text-secondary)]">
+    <div className="flex items-center gap-2 rounded-xl bg-[var(--bg-card-soft)] px-3 py-2 font-code text-[11px] text-[var(--text-secondary)]">
       <span className="min-w-0 flex-1 truncate">{text}</span>
       <button type="button" aria-label="Copier" onClick={() => { navigator.clipboard?.writeText(text); toast.success('Copié') }} className="shrink-0 hover:text-[var(--text-primary)]">
         <Copy size={12} />

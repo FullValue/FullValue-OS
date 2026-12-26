@@ -110,7 +110,7 @@ export function FocusChart({ state }) {
           const h = d.future || !d.minutes ? 0.55 + (d.future ? 0.25 : 0) : Math.max(0.25, d.minutes / max)
           const bg = d.future || !d.minutes
             ? STRIPES
-            : d === best ? 'var(--brand-900)' : d.isToday ? 'var(--brand-300)' : 'var(--brand-700)'
+            : d === best ? 'var(--serie-a, var(--brand-900))' : d.isToday ? 'var(--brand-300)' : 'var(--brand-700)'
           return (
             <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
               <div className="relative flex w-full max-w-[64px] flex-1 items-end">
@@ -281,7 +281,7 @@ export function ProgressGauge({ state }) {
   const arc = 'M 20 100 A 80 80 0 0 1 180 100'
   const parts = [
     { len: seg(done), stroke: 'var(--brand-700)' },
-    { len: seg(inprogress), stroke: 'var(--brand-900)' },
+    { len: seg(inprogress), stroke: 'var(--serie-a, var(--brand-900))' },
     { len: seg(pending) || (total ? 0 : L), stroke: 'url(#gauge-stripes)' },
   ]
   let offset = 0
@@ -313,7 +313,7 @@ export function ProgressGauge({ state }) {
       </div>
       <div className="mt-auto flex flex-wrap justify-center gap-x-4 gap-y-1 pt-4 text-[11px] text-[var(--text-secondary)]">
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[var(--brand-700)]" /> Terminées {done}</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[var(--brand-900)]" /> En cours {inprogress}</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[var(--serie-a,var(--brand-900))]" /> En cours {inprogress}</span>
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: STRIPES }} /> À faire {pending}</span>
       </div>
     </Card>
@@ -334,7 +334,7 @@ export function TimeTrackerCard({ timer, state }) {
       <span className="pointer-events-none absolute -bottom-16 -right-10 h-48 w-48 rounded-full border-[22px] border-white/5" />
       <p className="text-[17px] font-semibold">Chrono</p>
       <p className="mt-1 truncate text-xs text-white/60">{active ? `${project ? `${project.emoji} ${project.name}` : 'Sans projet'}${task ? ` · ${task.title}` : ''}` : 'Démarre sur ta prochaine action, ici même (raccourci T)'}</p>
-      <p className="my-auto py-3 text-center font-mono text-[44px] font-semibold tracking-tight tabular-nums">{fmt(elapsed)}</p>
+      <p className="apple-chiffres my-auto py-3 text-center text-[52px]">{fmt(elapsed)}</p>
       <div className="flex justify-center gap-3">
         {!active && (
           <button type="button" onClick={timer.toggle} aria-label="Démarrer le chrono (T)" className="flex h-12 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-[var(--brand-900)]">

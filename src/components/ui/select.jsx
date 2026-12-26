@@ -42,7 +42,7 @@ export const SelectContent = forwardRef(function SelectContent(
         ref={ref}
         position={position}
         className={cn(
-          'relative z-[120] max-h-[min(24rem,var(--radix-select-content-available-height))] min-w-[8rem] overflow-hidden rounded-xl border border-[var(--border-soft)] cockpit-material bg-[var(--bg-material)] backdrop-blur-xl shadow-[var(--shadow-float)] animate-popIn',
+          'relative z-[120] max-h-[min(24rem,var(--radix-select-content-available-height))] min-w-[8rem] overflow-hidden rounded-[14px] border border-[var(--border-soft)] cockpit-material bg-[var(--bg-material)] backdrop-blur-xl shadow-[var(--shadow-float)] animate-popIn',
           position === 'popper' && 'w-full min-w-[var(--radix-select-trigger-width)]',
           className
         )}
@@ -52,7 +52,7 @@ export const SelectContent = forwardRef(function SelectContent(
         <SelectPrimitive.ScrollUpButton className="flex h-6 cursor-default items-center justify-center text-[var(--text-tertiary)]">
           <ChevronUp size={14} />
         </SelectPrimitive.ScrollUpButton>
-        <SelectPrimitive.Viewport className="p-1">{children}</SelectPrimitive.Viewport>
+        <SelectPrimitive.Viewport className="p-[5px]">{children}</SelectPrimitive.Viewport>
         <SelectPrimitive.ScrollDownButton className="flex h-6 cursor-default items-center justify-center text-[var(--text-tertiary)]">
           <ChevronDown size={14} />
         </SelectPrimitive.ScrollDownButton>
@@ -65,7 +65,7 @@ export const SelectLabel = forwardRef(function SelectLabel({ className, ...props
   return (
     <SelectPrimitive.Label
       ref={ref}
-      className={cn('px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]', className)}
+      className={cn('px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-tertiary)]', className)}
       {...props}
     />
   )
@@ -79,8 +79,8 @@ export const SelectItem = forwardRef(function SelectItem(
     <SelectPrimitive.Item
       ref={ref}
       className={cn(
-        'relative flex w-full cursor-pointer select-none items-center rounded-lg py-1.5 pl-2.5 pr-8 text-sm text-[var(--text-primary)] outline-none transition-colors',
-        'focus:bg-[rgba(var(--ink),0.06)]',
+        'relative flex w-full cursor-pointer select-none items-center rounded-[8px] py-[5px] pl-2.5 pr-8 text-[13px] text-[var(--text-primary)] outline-none',
+        'focus:bg-[var(--accent)] focus:text-[var(--on-accent)] focus:[&_svg]:text-[var(--on-accent)] focus:[&_span]:text-[var(--on-accent)]',
         'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
         className
       )}

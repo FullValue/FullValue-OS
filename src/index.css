@@ -12,7 +12,8 @@
 :root,
 [data-theme="light"] {
   color-scheme: light;
-  --font-sans: 'Geist Variable', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  /* San Francisco sur Mac, iPhone et iPad ; Geist ailleurs. */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Geist Variable', 'Helvetica Neue', sans-serif;
   --font-mono: 'SFMono-Regular', 'JetBrains Mono Variable', Consolas, monospace;
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -182,7 +183,6 @@ body {
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
   transition: background 0.25s ease, color 0.25s ease;
-  font-feature-settings: 'cv11', 'ss01';
 }
 
 #root {
@@ -192,7 +192,7 @@ body {
 
 h1, h2, h3, h4 {
   text-wrap: balance;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
 }
 
 p {
@@ -218,9 +218,12 @@ input, textarea, button, select {
   font-variant-numeric: tabular-nums;
 }
 
+/* « font-mono » sert aux chiffres : même police que le reste, chiffres de largeur fixe. Le vrai code utilise « font-code ». */
+.font-mono { font-variant-numeric: tabular-nums; }
+
 kbd {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-sans);
+  font-size: 11px;
   padding: 2px 5px;
   border-radius: 5px;
   background: rgba(var(--ink), 0.05);

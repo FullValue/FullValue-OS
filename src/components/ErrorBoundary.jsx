@@ -22,7 +22,7 @@ export default class ErrorBoundary extends Component {
       <div className="mx-auto max-w-md py-20 text-center">
         <h2 className="text-lg font-semibold text-[var(--text-primary)]">Cette page a rencontré une erreur</h2>
         <p className="mt-2 text-sm text-[var(--text-tertiary)]">Tes données ne sont pas touchées. Tu peux réessayer ou changer de page.</p>
-        <p className="mt-3 break-words font-mono text-xs text-[var(--text-tertiary)]">{String(this.state.error?.message || this.state.error)}</p>
+        <p className="mt-3 break-words font-code text-xs text-[var(--text-tertiary)]">{String(this.state.error?.message || this.state.error)}</p>
         <button type="button" onClick={() => this.setState({ error: null })}
           className="mt-5 rounded-full px-4 py-2 text-sm font-medium text-white" style={{ background: 'var(--accent)' }}>
           Réessayer

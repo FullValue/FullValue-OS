@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Mail } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { getAuthErrorMessage } from '@/lib/authErrors'
-import AuthLayout from './AuthLayout'
-import { Button } from '@/components/ui/button'
+import AuthLayout, { Erreur } from './AuthLayout'
 
 const RESEND_DELAY = 60
 
@@ -34,33 +32,25 @@ export default function CheckEmailPage({ email, onNavigate }) {
   }
 
   return (
-    <AuthLayout>
-      <div className="space-y-4 text-center">
-        <div className="text-4xl">📬</div>
-        <h1 className="text-xl font-semibold" style={{ color: 'var(--text-primary)' }}>
-          Vérifie ta boîte mail
-        </h1>
-        <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-          On a envoyé un lien de confirmation{email ? <> à <strong>{email}</strong></> : ''}. Clique dessus pour activer ton compte.
-        </p>
-        <ul className="space-y-1.5 rounded-xl px-4 py-3 text-left text-xs" style={{ background: 'var(--bg-card-soft)', color: 'var(--text-secondary)' }}>
-          <li>• Regarde aussi dans <strong>Spam</strong> et <strong>Promotions</strong> (expéditeur Supabase Auth).</li>
-          <li>• Ouvre le lien <strong>sur cet appareil, dans ce navigateur</strong> : tes données de l’accès invité y sont, elles seront envoyées dans ton compte à la première connexion.</li>
-        </ul>
-        {email && (
-          <Button variant="outline" className="w-full" onClick={resend} loading={sending} disabled={cooldown > 0 || sending}>
-            <Mail size={14} /> {cooldown > 0 ? `Renvoyer l’email (${cooldown} s)` : 'Renvoyer l’email'}
-          </Button>
-        )}
-        {message && (
-          <p className="rounded-lg px-3 py-2 text-xs" style={message.tone === 'ok' ? { background: 'var(--green-bg)', color: 'var(--green-deep)' } : { background: 'var(--red-bg)', color: 'var(--red-deep)' }}>
-            {message.text}
-          </p>
-        )}
-        <div className="flex justify-center gap-2">
-          <Button variant="ghost" size="sm" onClick={() => onNavigate('login')}>← Connexion</Button>
-          <Button variant="ghost" size="sm" onClick={() => onNavigate('local')}>Continuer en local</Button>
-        </div>
+    <AuthLayout
+      titre="Vérifie ta boîte mail"
+      texte={<>On a envoyé un lien de confirmation{email ? <> à <strong>{email}</strong></> : ''}. Clique dessus pour activer ton compte.</>}
+      erreur={message?.tone === 'error' ? message.text : ''}
+      charge={sending}
+    >
+      <ul className="space-y-1.5 text-sm" style={{ color: 'var(--text-secondary)' }}>
+        <li>Regarde aussi dans <strong>Spam</strong> et <strong>Promotions</strong> (expéditeur Supabase Auth).</li>
+        <li>Ouvre le lien <strong>sur cet appareil, dans ce navigateur</strong> : tes données de l’accès invité y sont, elles seront envoyées dans ton compte à la première connexion.</li>
+      </ul>
+      {email && (
+        <button type="button" className="auth-bouton mt-5" onClick={resend} disabled={cooldown > 0 || sending}>
+          {cooldown > 0 ? `Renvoyer l’email (${cooldown} s)` : 'Renvoyer l’email'}
+        </button>
+      )}
+      {message && (message.tone === 'ok' ? <p role="status" className="auth-succes mt-3">{message.text}</p> : <div className="mt-3"><Erreur>{message.text}</Erreur></div>)}
+      <div className="auth-liens">
+        <button type="button" className="auth-lien" onClick={() => onNavigate('login')}>Retour à la connexion</button>
+        <button type="button" className="auth-lien" onClick={() => onNavigate('local')}>Continuer en local</button>
       </div>
     </AuthLayout>
   )

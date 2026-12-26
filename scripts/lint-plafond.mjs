@@ -1,7 +1,7 @@
 // Le code existant a des erreurs de lint. Ce contrôle refuse d'en ajouter : le plafond ne peut que baisser.
 import { ESLint } from 'eslint'
 
-const PLAFOND = 55
+const PLAFOND = 54
 const results = await new ESLint().lintFiles(['.'])
 const errors = results.reduce((n, r) => n + r.errorCount, 0)
 if (errors > PLAFOND) {

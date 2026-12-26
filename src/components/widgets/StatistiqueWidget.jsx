@@ -185,7 +185,7 @@ export default function StatistiqueWidget() {
                 dataKey="date"
                 tickLine={false}
                 axisLine={false}
-                tick={{ fontSize: 9, fill: 'var(--text-tertiary)', fontFamily: 'JetBrains Mono, monospace' }}
+                tick={{ fontSize: 9, fill: 'var(--text-tertiary)', fontFamily: 'inherit' }}
                 tickFormatter={v => {
                   const idx = chartData.findIndex(d => d.date === v)
                   if (idx === 0) return chartData[0].date.slice(8)

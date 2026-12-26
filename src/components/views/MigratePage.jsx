@@ -351,7 +351,7 @@ export default function MigratePage() {
 
       {log.length > 0 && (
         <div
-          className="rounded-2xl p-4 mb-6 font-mono text-xs space-y-0.5 overflow-auto max-h-64"
+          className="rounded-2xl p-4 mb-6 font-code text-xs space-y-0.5 overflow-auto max-h-64"
           style={{ background: 'var(--bg-input)', color: 'var(--text-secondary)' }}
         >
           {log.map((l, i) => <div key={i}>{l}</div>)}

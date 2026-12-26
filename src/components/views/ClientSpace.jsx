@@ -668,7 +668,7 @@ function ClientDashboard({ client, onStartTask }) {
     <div className="flex flex-col flex-1">
       {/* Client header */}
       <div className="px-4 pt-4 pb-0 max-w-5xl mx-auto w-full">
-        <div className="rounded-2xl p-4 mb-4 flex items-start gap-4" style={{ background: accent + '0D', border: `1px solid ${accent}20` }}>
+        <div className="rounded-2xl p-4 mb-4 flex flex-wrap items-start gap-4" style={{ background: accent + '0D', border: `1px solid ${accent}20` }}>
           <Popover>
             <PopoverTrigger asChild>
               <button type="button" title="Changer la couleur" aria-label={`Changer la couleur de ${client.name}`}
@@ -682,7 +682,7 @@ function ClientDashboard({ client, onStartTask }) {
               <ColorPicker value={accent} onChange={c => dispatch({ type: 'UPDATE_CLIENT', payload: { id: client.id, accentColor: c } })} />
             </PopoverContent>
           </Popover>
-          <div className="flex-1 min-w-0">
+          <div className="min-w-[60%] flex-1 sm:min-w-0">
             <h2 className="text-lg font-semibold leading-tight" style={{ color: accentText(accent) }}>{client.name}</h2>
             <div className="flex items-center gap-2 mt-0.5 flex-wrap">
               <UIBadge variant={STATUS_BADGE_VARIANT[client.status] || 'default'} className="rounded-full">{statusInfo.label}</UIBadge>
@@ -690,7 +690,7 @@ function ClientDashboard({ client, onStartTask }) {
               {client.activityType && <span className="text-[10px] text-[var(--text-tertiary)]">{client.activityType}</span>}
             </div>
           </div>
-          <div className="flex items-center gap-1 flex-shrink-0">
+          <div className="ml-auto flex flex-shrink-0 items-center gap-1">
             <Button
               variant="ghost"
               size="sm"

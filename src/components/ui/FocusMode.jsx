@@ -1,16 +1,11 @@
-import { accentText, tint } from '@/lib/colors'
 import { useEffect, useState, useRef } from 'react'
-import { Play, Pause, Square, X, Coffee } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useStore } from '@/store/useStore'
 import { useTimerElapsed } from '@/lib/timerClock'
 import { Button } from '@/components/ui/button'
+import { BoutonRond, Cadran } from '@/components/ui/apple'
+import { formatTime } from '@/components/ui/Timer'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-
-function formatTime(s) {
-  const m = Math.floor(s / 60)
-  const sec = s % 60
-  return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`
-}
 
 const POMODORO_WORK = 25 * 60
 const POMODORO_BREAK = 5 * 60
@@ -77,7 +72,7 @@ export default function FocusMode({
         hideClose
         motion={false}
         className="inset-0 left-0 top-0 flex h-[100dvh] w-full max-h-none max-w-none translate-x-0 translate-y-0 flex-col items-center justify-center rounded-none border-0 p-0"
-        style={{ background: 'var(--bg-page)', backdropFilter: 'blur(20px)' }}
+        style={{ background: 'color-mix(in srgb, var(--bg-page) 82%, transparent)' }}
       >
         <DialogTitle className="sr-only">Mode focus</DialogTitle>
 
@@ -101,96 +96,24 @@ export default function FocusMode({
         </div>
       )}
 
-      <div className="flex flex-col items-center px-6 max-w-2xl text-center">
+      <div className="flex w-full max-w-2xl flex-col items-center px-6 text-center">
+        <h2 className="mb-8 line-clamp-2 text-[22px] font-semibold leading-tight text-[var(--text-primary)] sm:text-[28px]">{task ? task.title : 'Session libre'}</h2>
 
-        {task ? (
-          <h2 className="text-2xl sm:text-3xl font-semibold mb-12 leading-tight"
-            style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
-            {task.title}
-          </h2>
-        ) : (
-          <p className="text-sm mb-12" style={{ color: 'var(--text-tertiary)' }}>
-            Session libre
-          </p>
-        )}
+        <Cadran
+          temps={formatTime(pomodoroOn ? remaining : elapsed)}
+          part={pomodoroOn ? cycleProgress / 100 : (elapsed % 60) / 60}
+          couleur={pomodoroOn && mode === 'break' ? '#30d158' : '#ff9f0a'}
+          legende={pomodoroOn ? (mode === 'work' ? `Pomodoro, cycle ${cycles + 1}` : 'Pause') : timerRunning ? 'Temps total' : 'En pause'}
+          taille="min(76vw, 46dvh, 420px)"
+        />
 
-        {pomodoroOn && (
-          <div className="mb-4 flex items-center gap-2 px-3 py-1 rounded-full"
-            style={{ background: mode === 'work' ? tint(accent, 12) : 'rgba(168,230,189,0.20)' }}>
-            {mode === 'break' && <Coffee size={11} style={{ color: 'var(--green-deep)' }} />}
-            <span className="text-[10px] uppercase tracking-wider font-bold"
-              style={{ color: mode === 'work' ? accentText(accent) : 'var(--green-deep)' }}>
-              {mode === 'work' ? `Pomodoro · Cycle ${cycles + 1}` : 'Pause'}
-            </span>
-          </div>
-        )}
-
-        <p className="font-mono font-bold leading-none mb-2 tabular-nums"
-          style={{
-            fontSize: 'clamp(80px, 18vw, 180px)',
-            color: pomodoroOn && mode === 'break' ? 'var(--green-deep)' : accentText(accent),
-          }}>
-          {pomodoroOn ? formatTime(remaining) : formatTime(elapsed)}
-        </p>
-
-        {pomodoroOn && (
-          <div className="w-64 h-1 rounded-full overflow-hidden mb-2"
-            style={{ background: 'rgba(var(--ink),0.06)' }}>
-            <div className="h-full transition-all"
-              style={{
-                width: `${cycleProgress}%`,
-                background: mode === 'work' ? accent : '#A8E6BD',
-              }} />
-          </div>
-        )}
-
-        {!pomodoroOn && elapsed > 0 && (
-          <p className="font-mono text-xs mb-6" style={{ color: 'var(--text-tertiary)' }}>
-            Temps total
-          </p>
-        )}
-
-        <div className="flex items-center gap-3 mt-8">
-          {timerRunning ? (
-            <Button type="button" variant="ghost" onClick={onPause}
-              className="h-auto gap-2 rounded-2xl px-6 py-3 text-sm font-semibold hover:scale-105"
-              style={{ background: 'rgba(255,214,107,0.15)', color: 'var(--yellow-deep)' }}>
-              <Pause size={14} /> Pause
-            </Button>
-          ) : (
-            <Button type="button" variant="ghost" onClick={onResume}
-              className="h-auto gap-2 rounded-2xl px-6 py-3 text-sm font-semibold hover:scale-105"
-              style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}>
-              <Play size={14} /> Reprendre
-            </Button>
-          )}
-          <Button type="button" variant="ghost" onClick={handleStop}
-            className="h-auto gap-2 rounded-2xl px-6 py-3 text-sm font-semibold hover:scale-105"
-            style={{ background: 'rgba(248,113,113,0.15)', color: 'var(--red-deep)' }}>
-            <Square size={14} /> Terminer
-          </Button>
+        <div className="mt-8 flex w-full max-w-[360px] items-center justify-between">
+          <BoutonRond ton="rouge" onClick={handleStop}>Terminer</BoutonRond>
+          <button type="button" onClick={handleTogglePomodoro} aria-pressed={pomodoroOn} className="apple-choix !min-h-9 !rounded-full !px-4 !text-[13px]">Pomodoro 25/5</button>
+          {timerRunning
+            ? <BoutonRond ton="orange" onClick={onPause}>Pause</BoutonRond>
+            : <BoutonRond ton="vert" onClick={onResume}>Reprendre</BoutonRond>}
         </div>
-
-        <Button type="button" variant="ghost" onClick={handleTogglePomodoro}
-          aria-pressed={pomodoroOn}
-          className="mt-6 h-auto gap-2 rounded-xl px-4 py-2 text-xs"
-          style={{
-            background: pomodoroOn ? tint(accent, 8) : 'rgba(var(--ink),0.05)',
-            color: pomodoroOn ? accentText(accent) : 'var(--text-tertiary)',
-            border: `1px solid ${pomodoroOn ? tint(accent, 25) : 'rgba(var(--ink),0.08)'}`,
-          }}>
-          <span className="w-3 h-3 rounded-full flex items-center justify-center"
-            style={{
-              background: pomodoroOn ? accent : 'transparent',
-              border: `1.5px solid ${pomodoroOn ? accent : 'rgba(var(--ink),0.2)'}`,
-            }}>
-            {pomodoroOn && <span className="w-1 h-1 rounded-full bg-black/60" />}
-          </span>
-          Pomodoro 25/5
-          {pomodoroOn && cycles > 0 && (
-            <span className="font-mono">· {cycles} cycle{cycles > 1 ? 's' : ''}</span>
-          )}
-        </Button>
       </div>
       </DialogContent>
     </Dialog>

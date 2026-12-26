@@ -1,12 +1,13 @@
 import { localDateStr } from '@/lib/backup'
 import { useState } from 'react'
-import { Play, Pause, Square, Timer as TimerIcon, AlertTriangle } from 'lucide-react'
+import { Timer as TimerIcon, AlertTriangle } from 'lucide-react'
 import { useStore } from '../../store/useStore'
 import Timer, { formatTime } from '../ui/Timer'
 import BarChart from '../ui/BarChart'
 import Badge from '../ui/Badge'
 import Drawer from '../ui/Drawer'
 import { Button } from '@/components/ui/button'
+import { BoutonRond } from '@/components/ui/apple'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/select'
@@ -138,33 +139,12 @@ export default function Sessions({
           </NativeSelect>
         </div>
 
-        {/* Controls */}
-        <div className="flex justify-center gap-3">
-          {!timerRunning && !timerPaused && (
-            <Button size="lg" onClick={() => onStart(timerProject, timerTask)} className="px-8 hover:scale-[1.02]">
-              <Play size={18} /> Démarrer
-            </Button>
-          )}
-          {timerRunning && (
-            <>
-              <Button size="lg" variant="secondary" onClick={onPause}>
-                <Pause size={18} /> Pause
-              </Button>
-              <Button size="lg" variant="danger" onClick={handleStop}>
-                <Square size={18} /> Stop
-              </Button>
-            </>
-          )}
-          {timerPaused && (
-            <>
-              <Button size="lg" onClick={onResume}>
-                <Play size={18} /> Reprendre
-              </Button>
-              <Button size="lg" variant="danger" onClick={handleStop}>
-                <Square size={18} /> Stop & Logger
-              </Button>
-            </>
-          )}
+        {/* Comme l'app Horloge : arrêter à gauche, lancer ou mettre en pause à droite. */}
+        <div className="mx-auto flex max-w-[320px] items-center justify-between">
+          <BoutonRond ton={timerRunning || timerPaused ? 'rouge' : 'gris'} onClick={handleStop} disabled={!timerRunning && !timerPaused}>Terminer</BoutonRond>
+          {timerRunning
+            ? <BoutonRond ton="orange" onClick={onPause}>Pause</BoutonRond>
+            : <BoutonRond ton="vert" onClick={() => (timerPaused ? onResume() : onStart(timerProject, timerTask))}>{timerPaused ? 'Reprendre' : 'Démarrer'}</BoutonRond>}
         </div>
       </div>
 
@@ -181,15 +161,15 @@ export default function Sessions({
         <h2 className="mb-4 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-tertiary)]">Cette semaine</h2>
         <div className="mb-5 grid grid-cols-3 gap-4">
           <div>
-            <p className="font-mono text-2xl font-medium text-[var(--text-primary)] tabular">{formatDuration(totalWeekSeconds)}</p>
+            <p className="text-[26px] font-semibold tabular-nums tracking-tight text-[var(--text-primary)] tabular">{formatDuration(totalWeekSeconds)}</p>
             <p className="text-xs text-[var(--text-tertiary)]">loggées</p>
           </div>
           <div>
-            <p className="font-mono text-2xl font-medium text-[var(--text-primary)] tabular">{weekProjects}</p>
+            <p className="text-[26px] font-semibold tabular-nums tracking-tight text-[var(--text-primary)] tabular">{weekProjects}</p>
             <p className="text-xs text-[var(--text-tertiary)]">projet{weekProjects > 1 ? 's' : ''}</p>
           </div>
           <div>
-            <p className="font-mono text-2xl font-medium text-[var(--text-primary)] tabular">{weekSessions.length}</p>
+            <p className="text-[26px] font-semibold tabular-nums tracking-tight text-[var(--text-primary)] tabular">{weekSessions.length}</p>
             <p className="text-xs text-[var(--text-tertiary)]">session{weekSessions.length > 1 ? 's' : ''}</p>
           </div>
         </div>
@@ -235,7 +215,7 @@ export default function Sessions({
       <Drawer isOpen={logDrawer} onClose={() => setLogDrawer(false)} title="Logger la session">
         <div className="flex flex-col gap-4">
           <div className="rounded-xl bg-[var(--bg-card-soft)] p-4 text-center">
-            <p className="font-mono text-3xl font-medium text-[var(--text-primary)] tabular">{formatTime(elapsed)}</p>
+            <p className="apple-chiffres text-5xl text-[var(--text-primary)]">{formatTime(elapsed)}</p>
             {timerProject && getProject(timerProject) && (
               <div className="mt-2 flex justify-center">
                 <Badge color={getProject(timerProject).color} name={getProject(timerProject).name} />

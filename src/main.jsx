@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/geist'
 import '@fontsource-variable/jetbrains-mono'
 import './index.css'
+import './verre.css'
+import './apple.css'
 import App from './App.jsx'
 
 createRoot(document.getElementById('root')).render(

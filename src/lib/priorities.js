@@ -1,6 +1,6 @@
 // Sélection des tâches qui méritent l'attention maintenant, partagée par le bandeau
 // « À traiter », les notifications et le tableau de bord.
-import { localDateStr } from '@/lib/backup'
+import { localDateStr } from './backup.js'
 
 export function urgency(task, today) {
   if (task.dueDate && task.dueDate < today) return 'overdue'

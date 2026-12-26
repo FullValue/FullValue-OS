@@ -20,7 +20,7 @@ export const DialogOverlay = forwardRef(function DialogOverlay({ className, ...p
 })
 
 export const DialogContent = forwardRef(function DialogContent(
-  { className, children, hideClose = false, motion = true, ...props },
+  { className, children, hideClose = false, motion = true, onInteractOutside, ...props },
   ref
 ) {
   return (
@@ -35,6 +35,8 @@ export const DialogContent = forwardRef(function DialogContent(
           motion && 'data-[state=open]:animate-contentShow data-[state=closed]:animate-contentHide',
           className
         )}
+        // Cliquer « Annuler » dans une notification ne ferme pas la fenêtre ouverte.
+        onInteractOutside={e => { if (e.target?.closest?.('[data-sonner-toaster]')) e.preventDefault(); onInteractOutside?.(e) }}
         {...props}
       >
         {children}

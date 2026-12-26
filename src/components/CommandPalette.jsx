@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect } from 'react'
 import {
   Home, Inbox, Calendar, CalendarClock, CheckSquare, Timer, BookOpen, GraduationCap,
   Users, FileJson, Sun, Moon, Plus, Zap, Focus, ClipboardCheck,
-  Keyboard, Folder, LayoutGrid, Play, Database, Building2, HardDrive, Repeat, Target, KanbanSquare, Receipt, Trophy, Mountain, Clapperboard, ShoppingBag, Bot, Landmark,
+  Keyboard, Folder, Play, Database, Building2, HardDrive, Repeat, Target, KanbanSquare, Receipt, Trophy, Mountain, Clapperboard, ShoppingBag, Bot, Landmark,
 } from 'lucide-react'
 import {
   CommandDialog, CommandInput, CommandList, CommandGroup, CommandItem,
@@ -15,7 +15,7 @@ import { toast } from '@/lib/toast'
 
 const PAGES = [
   { id: 'journee', label: 'Journée', Icon: Home, kbd: 'G J' },
-  { id: 'qg', label: 'QG (toutes les entreprises)', Icon: Landmark, kbd: 'G Q' },
+  { id: 'qg', label: 'Vue d’ensemble des projets', Icon: Landmark, kbd: 'G Q' },
   { id: 'open-space', label: 'Open space 3D', Icon: Building2, kbd: 'G O' },
   { id: 'ascension', label: 'Ascension (montagne du Winter Arc)', Icon: Mountain, kbd: 'G A' },
   { id: 'studio', label: 'Studio Créatif (contenus, veille, assets, montages)', Icon: Clapperboard, kbd: 'G E' },
@@ -33,7 +33,6 @@ const PAGES = [
   { id: 'rendez-vous', label: 'Rendez-vous', Icon: CalendarClock },
   { id: 'taches', label: 'Tâches', Icon: CheckSquare, kbd: 'G T' },
   { id: 'sessions', label: 'Sessions', Icon: Timer, kbd: 'G S' },
-  { id: 'projets', label: 'Projets', Icon: LayoutGrid, kbd: 'G P' },
   { id: 'ulycom_clients', label: 'Espace Clients', Icon: Users, kbd: 'G U' },
   { id: 'hub-ressources', label: 'Hub Ressources', Icon: BookOpen, kbd: 'G R' },
   { id: 'formation', label: 'Formation', Icon: GraduationCap, kbd: 'G F' },

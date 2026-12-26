@@ -1,12 +1,20 @@
-# Le QG
+# Vue d'ensemble (ex-QG)
 
-Un seul endroit pour les entreprises, l'argent, les clients et les agents. Raccourci : `G` puis `Q`.
+Répond à une question : où en est chaque projet, et lequel a besoin de Marwann. Remplace les anciennes pages QG et Projets. Raccourci : `G` puis `Q` (ou `P`).
+
+État d'un projet (`src/lib/vueEnsemble.js`), toujours accompagné de sa raison :
+
+- **A besoin de toi** : question, livraison ou proposition d'agent, facture en retard, ou au moins 3 tâches en retard.
+- **À surveiller** : 1 ou 2 tâches en retard, client à relancer, ou rien n'a bougé depuis 7 jours.
+- **Ça avance** : des tâches ouvertes, rien de tout cela. **Rien de prévu** : aucune tâche.
+
+« Confier à Uly » crée une mission déjà approuvée (le clic vaut accord) que le premier agent libre prend. L'argent n'apparaît que si le projet a des factures. Les chiffres suivis sont dans le projet, onglet Tableau de bord.
 
 ## Ce qui existe
 
 | Écran | Rôle | Logique |
 |---|---|---|
-| QG | Chiffres du mois, une carte et un détail par entreprise, remise en ordre | `src/lib/qg.js`, `src/lib/triage.js` |
+| Vue d'ensemble | Une carte par projet, la plus urgente en premier, et le rangement | `src/lib/vueEnsemble.js`, `src/lib/triage.js` |
 | Agents › Salle de contrôle | Qui fait quoi, coût déclaré, livrables acceptés, pause générale | `src/lib/controlRoom.js` |
 | Agents › Autonomie | Par type : jamais, proposer, lancer seul ; plafond par jour | `src/lib/autonomy.js` |
 | Agents › Recettes | Un événement crée des tâches et prépare des missions | `src/lib/recipes.js` |

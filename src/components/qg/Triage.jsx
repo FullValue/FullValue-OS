@@ -38,6 +38,13 @@ export default function Triage({ open, onClose }) {
     dispatch({ type: 'DELETE_TASK', payload: task.id })
     toastUndo('Tâche supprimée', () => dispatch({ type: 'RESTORE_ITEMS', payload: { tasks: [task] } }))
   }
+  function rangerClients(clients, projectId) {
+    if (!projectId) return
+    const avant = clients.map(c => ({ id: c.id, projectId: c.projectId || null }))
+    clients.forEach(c => dispatch({ type: 'UPDATE_CLIENT', payload: { id: c.id, projectId } }))
+    const nom = state.projects.find(p => p.id === projectId)?.name
+    toastUndo(clients.length > 1 ? `${clients.length} clients rangés dans ${nom}` : `${clients[0].name} rangé dans ${nom}`, () => avant.forEach(payload => dispatch({ type: 'UPDATE_CLIENT', payload })))
+  }
   const trash = task => (
     <Button variant="ghost" size="sm" onClick={() => remove(task)} aria-label={`Supprimer « ${task.title} »`} className="text-[var(--red-deep)]"><Trash2 size={13} /> Supprimer</Button>
   )
@@ -52,15 +59,33 @@ export default function Triage({ open, onClose }) {
         <DialogBody className="flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
           {t.total === 0 && <p className="py-8 text-center text-sm text-[var(--text-secondary)]">Tout est en ordre.</p>}
 
-          <Group title="Clients sans entreprise" count={t.orphans.length} hint="Choisis l’entreprise : leur chiffre d’affaires et leurs tâches la rejoignent.">
+          <Group title="Clients sans projet" count={t.orphans.length} hint="Choisis leur projet : leurs tâches et leurs factures le rejoignent.">
+            {t.orphans.length > 1 && (
+              <NativeSelect value="" aria-label="Ranger tous les clients dans un projet" className="h-9 w-full sm:w-64" onChange={e => rangerClients(t.orphans, e.target.value)}>
+                <option value="">Tous les ranger dans…</option>
+                {state.projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </NativeSelect>
+            )}
             {t.orphans.map(c => (
               <Row key={c.id} action={
-                <NativeSelect value="" aria-label={`Entreprise de ${c.name}`} className="h-8 w-40"
-                  onChange={e => { dispatch({ type: 'UPDATE_CLIENT', payload: { id: c.id, projectId: e.target.value } }); toast.success(`${c.name} rattaché`) }}>
-                  <option value="">Rattacher à…</option>
+                <NativeSelect value="" aria-label={`Projet de ${c.name}`} className="h-8 w-40"
+                  onChange={e => rangerClients([c], e.target.value)}>
+                  <option value="">Ranger dans…</option>
                   {state.projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </NativeSelect>
               }>{c.name}</Row>
+            ))}
+          </Group>
+
+          <Group title="Tâches sans projet" count={t.loose.length}>
+            {t.loose.map(x => (
+              <Row key={x.id} action={
+                <NativeSelect value="" aria-label={`Projet de « ${x.title} »`} className="h-8 w-40"
+                  onChange={e => { dispatch({ type: 'UPDATE_TASK', payload: { id: x.id, projectId: e.target.value } }); toast.success('Tâche rangée') }}>
+                  <option value="">Ranger dans…</option>
+                  {state.projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </NativeSelect>
+              }>{x.title}</Row>
             ))}
           </Group>
 

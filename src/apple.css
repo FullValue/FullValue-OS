@@ -71,3 +71,6 @@ html[data-fond] .spotlight.cockpit-material { background: color-mix(in srgb, var
   :where(main) :where(button.peer, button.p-1, a.p-1, button.h-5.w-5, button.h-6.w-6, button.h-7.w-7) { position: relative; }
   main :is(button.peer, button.p-1, a.p-1, button.h-5.w-5, button.h-6.w-6, button.h-7.w-7)::before { content: ''; position: absolute; inset: -12px -6px; }
 }
+
+/* Les notifications restent cliquables quand une fenêtre bloque le reste de la page. */
+[data-sonner-toast] { pointer-events: auto; }

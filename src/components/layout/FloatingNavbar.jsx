@@ -43,7 +43,7 @@ const NAV_GROUPS = [
   {
     label: 'Piloter',
     items: [
-      { id: 'qg',         label: 'QG',          Icon: Landmark },
+      { id: 'qg',         label: 'Vue d’ensemble', Icon: Landmark },
       { id: 'open-space', label: 'Open space',  Icon: Building2 },
       { id: 'ascension',  label: 'Ascension',   Icon: Mountain },
       { id: 'studio',     label: 'Studio Créatif', Icon: Clapperboard },

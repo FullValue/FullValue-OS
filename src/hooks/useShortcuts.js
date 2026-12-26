@@ -8,7 +8,7 @@ const GO_MAP = {
   c: 'calendrier',
   t: 'taches',
   s: 'sessions',
-  p: 'projets',
+  p: 'qg',
   u: 'ulycom_clients',
   r: 'hub-ressources',
   f: 'formation',

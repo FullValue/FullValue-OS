@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react'
 import { ArrowLeft, Clock, CheckSquare, BarChart2, Kanban, FileText, Calendar, Flag, Edit2, Check, Plus, Trash2, FileJson, Play, CalendarDays, Link2, ExternalLink, FolderOpen } from 'lucide-react'
 import { useStore } from '@/store/useStore'
 import ViewContainer from '@/views/ViewContainer'
+import ChiffresSuivis from '@/components/qg/ChiffresSuivis'
 import DocumentsTab from '@/components/projects/DocumentsTab'
 import Drawer from '@/components/ui/Drawer'
 import BulkImportInterface from '@/components/import/BulkImportInterface'
@@ -705,7 +706,7 @@ export default function ProjetPage({ projectId, onNavigate, onStartTask }) {
       {/* En-tête de l'espace projet */}
       <Card className="space-y-4 border-0 p-5">
         <div className="flex flex-wrap items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => onNavigate('projets')} aria-label="Tous les projets" className="text-[var(--text-tertiary)]">
+          <Button variant="ghost" size="icon" onClick={() => onNavigate('qg')} aria-label="Tous les projets" className="text-[var(--text-tertiary)]">
             <ArrowLeft size={16} />
           </Button>
           <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-2xl" style={{ background: project.color + '30' }}>
@@ -787,7 +788,7 @@ export default function ProjetPage({ projectId, onNavigate, onStartTask }) {
           </div>
         )}
         {activeTab === 'dashboard' && (
-          <DashboardTab project={project} tasks={state.tasks} sessions={state.sessions} onStartTask={onStartTask} />
+          <><DashboardTab project={project} tasks={state.tasks} sessions={state.sessions} onStartTask={onStartTask} /><div className="px-4 pb-4"><ChiffresSuivis projectId={project.id} /></div></>
         )}
         {activeTab === 'notes' && <NotesTab project={project} />}
         {activeTab === 'documents' && <DocumentsTab project={project} />}

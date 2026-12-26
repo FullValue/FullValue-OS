@@ -46,7 +46,6 @@ import { lazyPage } from '@/lib/lazyPage'
 
 // three.js est lourd : la page 3D vit dans son propre chunk.
 // Pages chargées à la demande : seule la Journée part dans le fichier principal.
-const Projets = lazyPage(() => import('@/components/views/Projets'))
 const ProjetPage = lazyPage(() => import('@/components/views/ProjetPage'))
 const Taches = lazyPage(() => import('@/components/views/Taches'))
 const Sessions = lazyPage(() => import('@/components/views/Sessions'))
@@ -69,7 +68,7 @@ const Trophees = lazyPage(() => import('@/components/views/Trophees'))
 const StudioCreatif = lazyPage(() => import('@/components/views/StudioCreatif'))
 const EtsySourcing = lazyPage(() => import('@/components/views/EtsySourcing'))
 const Agents = lazyPage(() => import('@/components/views/Agents'))
-const QG = lazyPage(() => import('@/components/views/QG'))
+const VueEnsemble = lazyPage(() => import('@/components/views/VueEnsemble'))
 const OpenSpace = lazyPage(() => import('@/components/views/OpenSpace'))
 const Ascension = lazyPage(() => import('@/components/views/Ascension'))
 
@@ -386,7 +385,8 @@ function AppInner() {
     }
     switch (activePage) {
       case 'journee':    return <Journee onStartTask={quickStart} onNavigate={setActivePage} timer={timer} />
-      case 'qg':         return <QG onNavigate={setActivePage} />
+      case 'qg':
+      case 'projets':    return <VueEnsemble onNavigate={setActivePage} onStartTask={quickStart} />
       case 'inbox':      return <Inbox onNavigate={setActivePage} />
       case 'calendrier': return <Calendrier />
       case 'rendez-vous': return <RendezVous />
@@ -403,7 +403,6 @@ function AppInner() {
       case 'hub-ressources': return <HubRessources />
       case 'formation':      return <Formation />
       case 'ulycom_clients': return <ClientSpace onStartTask={quickStart} />
-      case 'projets':        return <Projets onNavigate={setActivePage} />
       case 'migrate':        return <MigratePage />
       case 'import':         return <ImportPage />
       case 'revue':          return <RevueHebdo onNavigate={setActivePage} />

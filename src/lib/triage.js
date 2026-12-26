@@ -52,6 +52,9 @@ export function triage(state) {
   const unreadable = open.filter(t => isUnreadable(t.title))
   const duplicates = duplicateGroups(open)
   const toLink = open.filter(t => !t.clientId).map(t => ({ task: t, client: guessClient(t, clients) })).filter(x => x.client)
-  const orphans = clients.filter(c => !c.projectId)
-  return { demo, unreadable, duplicates, toLink, orphans, total: demo.length + unreadable.length + duplicates.length + toLink.length + orphans.length }
+  const connus = new Set((state.projects || []).map(p => p.id))
+  const orphans = clients.filter(c => !connus.has(c.projectId))
+  // Une tâche liée à un client suivra son client : seules celles sans rien restent à ranger une par une.
+  const loose = open.filter(t => !t.clientId && !connus.has(t.projectId))
+  return { demo, unreadable, duplicates, toLink, orphans, loose, total: demo.length + unreadable.length + duplicates.length + toLink.length + orphans.length + loose.length }
 }

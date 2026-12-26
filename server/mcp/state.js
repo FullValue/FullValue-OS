@@ -17,6 +17,14 @@ export async function readState(ctx) {
   return data
 }
 
+// Quelques collections seulement : pour ce qui est relu toutes les trente secondes, transférer tout le document coûterait cher.
+export async function readSlices(ctx, keys) {
+  const { data, error } = await ctx.db.from('user_state').select(keys.map(k => `${k}:state->${k}`).join(', ')).eq('user_id', ctx.userId).maybeSingle()
+  if (error) throw new Error(error.message)
+  if (!data) throw new Error("Aucune donnée synchronisée : ouvre le Cockpit connecté à ton compte une première fois.")
+  return data
+}
+
 // `fn(state)` modifie une copie du state et renvoie le résultat de l'outil.
 export async function mutateState(ctx, fn, attempts = 3) {
   for (let i = 0; i < attempts; i++) {

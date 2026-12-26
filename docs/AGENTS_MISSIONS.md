@@ -26,7 +26,7 @@ Garde-fous côté serveur : une seule mission active par tâche, 5 propositions 
 ## Où vit quoi
 
 - Logique pure partagée app + serveur : `src/lib/missions.js` (statuts, transitions, `needsHuman`, `delegableTasks`).
-- Outils MCP : `server/mcp/missions.js` (`lister_clients`, `creer_client`, `modifier_client`, `trouver_client`, `enregistrer_echange`, `lister_echanges`, `taches_delegables`, `proposer_mission`, `lister_missions`, `lire_mission`, `demarrer_mission`, `journaliser_mission`, `questionner_mission`, `livrer_mission`, `signaler_echec_mission`).
+- Outils MCP : `server/mcp/missions.js` (`lister_clients`, `creer_client`, `modifier_client`, `trouver_client`, `enregistrer_echange`, `lister_echanges`, `taches_delegables`, `proposer_mission`, `lister_missions`, `lister_signaux_agents` (lecture légère qui réveille Uly), `lire_mission`, `demarrer_mission`, `journaliser_mission`, `questionner_mission`, `livrer_mission`, `signaler_echec_mission`).
 - Données : `state.agentMissions` (store, synchronisé dans `user_state`), `client.links` et `client.brief` sur les fiches clients, `task.clientId`, `task.createdBy`, `task.completedBy`, `task.agentOptOut`.
 - Interface : page `Agents` (`src/components/views/Agents.jsx`), pastille dans la barre « À traiter », badge dans la navigation, notifications (`AgentNotifications`), liens du dossier dans la fiche client (`ClientLinks`).
 

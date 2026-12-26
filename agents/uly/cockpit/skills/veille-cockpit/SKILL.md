@@ -10,6 +10,8 @@ Outils : plugin `cockpit`, connexion `cockpit`. Si un outil cité ici n'apparaî
 
 ## Déroulé
 
+Lancée par un évènement du Cockpit : n'examine que les tâches signalées, sans chercher à en proposer d'autres.
+
 1. `taches_delegables`. Si `agents_en_pause` est vrai : dis-le en une phrase et arrête-toi.
 2. `lister_missions` avec `mes_missions: true`. Écarte ce qui est déjà proposé, en cours ou refusé.
 3. Pour une tâche liée à un client, lis `lire_dossier_client` avant de rédiger le plan.

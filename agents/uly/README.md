@@ -24,10 +24,28 @@ Dans Uly, tâches planifiées, espace Work, projet « Atelier Cockpit ». Uly do
 
 Active la veille seule la première semaine, puis l'exécution quand les propositions te conviennent.
 
+## Déclencher tout de suite
+
+Avec Uly compilé depuis la source « Cockpit » (`packages/uly-schema/src/trigger.ts` du dépôt Uly), Planifier › Nouvelle tâche › **Sur un évènement** › Cockpit :
+
+| Évènement | Part quand | Compétence |
+|---|---|---|
+| Mission approuvée, corrigée ou réponse reçue | tu acceptes, corriges, relances ou réponds dans le Cockpit | execution-cockpit |
+| Nouvelle tâche qu'un agent peut prendre | tu ajoutes une tâche | veille-cockpit |
+
+Uly interroge `lister_signaux_agents` toutes les 30 secondes, sans modèle : rien n'est consommé tant que rien n'arrive. En pause générale, aucun signal ; ils reviennent à la reprise. Au plus 10 lancements par heure et par tâche. Les passages planifiés deviennent un simple filet de sécurité.
+
+## Depuis le téléphone
+
+- **Cockpit** (application installée) : approuver, répondre, corriger, valider. Uly réagit dans la demi-minute.
+- **Uly mobile**, même compte que l'ordinateur : suivre la discussion, créer, mettre en pause ou lancer ces tâches, activer le plugin. Le jeton, lui, se colle sur l'ordinateur.
+
+Le travail se fait sur l'ordinateur. Mac fermé ou en veille : Uly s'arrête, rien n'est perdu, les missions approuvées partent au réveil.
+
 ## Arrêter
 
 Cockpit › Agents › Salle de contrôle › **Tout mettre en pause**. Pour couper l'accès, révoque le jeton « Uly ».
 
 ## Pas encore possible
 
-Démarrer un agent à la seconde où une tâche arrive : Uly n'écoute que ses propres sources d'événements. Il faut y ajouter le Cockpit, donc le code source d'Uly. En attendant, les agents prennent le travail au passage planifié suivant.
+Travailler Mac éteint : Uly n'a pas d'exécution dans le cloud, le téléphone ne fait que piloter l'ordinateur.

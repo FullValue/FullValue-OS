@@ -6,11 +6,13 @@ description: Exécuter une mission approuvée du Cockpit, du démarrage à la li
 
 Une mission à la fois, menée jusqu'à la livraison ou jusqu'à une question.
 
+Lancée par un évènement du Cockpit : traite **toutes** les missions signalées, l'une après l'autre, à partir de leur identifiant. Une question posée sur l'une n'arrête pas les suivantes. Une mission déjà démarrée, livrée ou refusée entre-temps : passe.
+
 Outils : plugin `cockpit`, connexion `cockpit`. Si un outil cité ici n'apparaît pas dans la liste, continue sans lui.
 
 ## Déroulé
 
-1. `lister_missions` avec `status: en_cours` et `mes_missions: true` : une mission déjà commencée passe d'abord. Sinon, `status: approuvee`.
+1. Sans mission signalée : `lister_missions` avec `status: en_cours` et `mes_missions: true` : une mission déjà commencée passe d'abord. Sinon, `status: approuvee`.
 2. `lire_mission` : plan, livrable, limites, réponses et corrections de Marwann. Ses corrections priment sur le plan.
 3. `demarrer_mission`. Refus (pause, plafond, pas d'accord) : n'insiste pas, explique et arrête-toi.
 4. Mission liée à un client : `lire_dossier_client` avant toute production.

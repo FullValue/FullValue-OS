@@ -12,7 +12,7 @@ export const DEFAULT_SCOPE = 'complet'
 const ALLOW = {
   assistant: ['brief_du_jour', 'tableau_de_bord', 'lister_projets', 'lister_taches', 'creer_tache', 'modifier_tache', 'lister_missions',
     'lister_rendez_vous', 'creer_rendez_vous', 'modifier_rendez_vous', 'capturer', 'lister_habitudes', 'cocher_habitude'],
-  executant: ['brief_du_jour', 'tableau_de_bord', 'lister_projets', 'lister_taches', 'lister_clients', 'taches_delegables', 'lister_missions', 'lire_mission',
+  executant: ['brief_du_jour', 'tableau_de_bord', 'lister_projets', 'lister_taches', 'lister_clients', 'taches_delegables', 'lister_missions', 'lister_signaux_agents', 'lire_mission',
     'proposer_mission', 'demarrer_mission', 'journaliser_mission', 'questionner_mission', 'livrer_mission', 'signaler_echec_mission',
     'lire_dossier_client', 'memoriser_client', 'lister_contenus', 'enregistrer_contenu',
     'lister_analyses_cerveau', 'voir_analyse_cerveau', 'enregistrer_conseils_cerveau'],

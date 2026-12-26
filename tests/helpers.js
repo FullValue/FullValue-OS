@@ -7,9 +7,10 @@ export function memDb(state) {
     from(name) {
       const rows = tables[name]
       const f = []
-      let mode = 'select', patch = null, ins = null
+      let mode = 'select', patch = null, ins = null, slices = null
       const q = {
-        select() { return q }, order() { return q }, limit() { return q },
+        // « clé:state->clé » : seules ces collections du document, comme PostgREST.
+        select(cols = '') { slices = [...cols.matchAll(/(\w+):state->(\w+)/g)].map(m => [m[1], m[2]]); return q }, order() { return q }, limit() { return q },
         eq(k, v) { f.push(r => r[k] === v); return q },
         in(k, vs) { f.push(r => vs.includes(r[k])); return q },
         is(k, v) { f.push(r => (r[k] ?? null) === v); return q },
@@ -24,7 +25,7 @@ export function memDb(state) {
           }
           const hit = rows.filter(r => f.every(fn => fn(r)))
           if (mode === 'update') for (const r of hit) Object.assign(r, patch, name === 'user_state' ? { updated_at: `t${++n}` } : {})
-          return hit
+          return mode === 'select' && slices?.length ? hit.map(r => Object.fromEntries(slices.map(([as, key]) => [as, r.state[key] ?? null]))) : hit
         },
         async maybeSingle() { return { data: q.run()[0] || null, error: null } },
         async single() { return { data: q.run()[0], error: null } },

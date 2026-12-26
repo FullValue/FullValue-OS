@@ -1,12 +1,12 @@
 // Outils MCP « agents » : dossiers clients (fiches du store, avec leurs liens) et missions d'agents.
 // Un agent (OpenClaw, Uly…) lit les tâches, PROPOSE une mission, puis n'agit qu'après l'accord donné
 // par l'humain dans l'app. Aucun outil de ce fichier ne permet d'approuver, de refuser ni de valider.
-import { readState, mutateState, findById, newId } from './state.js'
+import { readState, readSlices, mutateState, findById, newId } from './state.js'
 import { checkValue } from './modules.js'
 import { notifyMission } from '../notify.js'
 import {
   MISSION_TYPES, MISSION_STATUS, ACTIVE_STATUS, MAX_PENDING_PROPOSALS, CLIENT_LINK_KINDS,
-  applyTransition, withEvent, activeMissionForTask, delegableTasks, isSnoozed, cleanUrl,
+  applyTransition, withEvent, activeMissionForTask, delegableTasks, isSnoozed, cleanUrl, agentSignals,
 } from '../../src/lib/missions.js'
 import { applyAutonomy, canAutoStart, globalRule, modeOf, rulesView } from '../../src/lib/autonomy.js'
 import { INTERACTION_KINDS, findClients, cleanContacts, interactionsOf, lastContactAt } from '../../src/lib/crm.js'
@@ -337,6 +337,17 @@ export const MISSION_TOOLS = [
       return (state.agentMissions || [])
         .filter(m => (args.status ? m.status === args.status : ACTIVE_STATUS.includes(m.status)) && (!args.mes_missions || !m.agent || m.agent === ctx.actorLabel))
         .map(m => ({ ...missionView(m, state), ...(isSnoozed(m, t) ? { reportee: true } : {}) }))
+    },
+  },
+  {
+    name: 'lister_signaux_agents',
+    description: "Ce qui attend un agent maintenant, en lecture légère, pour un programme qui interroge souvent. « missions » : missions approuvées, corrigées ou relancées à démarrer, et réponses reçues à tes questions. « taches » : tâches ouvertes créées depuis 7 jours qu'un agent peut proposer de prendre. Vide si les agents sont en pause. « cle » change à chaque nouveau signal.",
+    inputSchema: { type: 'object', properties: { type: { type: 'string', enum: ['missions', 'taches'], description: 'Par défaut « missions ».' } } },
+    async run(args, ctx) {
+      const type = args.type === 'taches' ? 'taches' : 'missions'
+      const state = await readSlices(ctx, ['agentMissions', 'agentRules', ...(type === 'taches' ? ['tasks'] : [])])
+      const paused = globalRule(state.agentRules).paused
+      return { agents_en_pause: paused, signaux: paused ? [] : agentSignals(state, type, ctx.actorLabel) }
     },
   },
   {

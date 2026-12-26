@@ -106,6 +106,31 @@ export function delegableTasks(state) {
   return (state.tasks || []).filter(t => t.status !== 'done' && !t.agentOptOut && !activeMissionForTask(missions, t.id))
 }
 
+// Ce qui doit réveiller un agent. La clé reste la même tant que rien ne change, et change à chaque nouvelle décision :
+// une mission corrigée puis réapprouvée redonne donc un signal, une mission déjà vue n'en redonne pas.
+const SIGNAL_TASK_DAYS = 7
+export function agentSignals(state, type, agent, now = Date.now()) {
+  if (type === 'taches') {
+    const since = new Date(now - SIGNAL_TASK_DAYS * 86400000).toISOString()
+    return delegableTasks(state)
+      .filter(t => t.createdAt >= since && t.createdBy !== agent)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 50)
+      .map(t => ({ cle: `tache:${t.id}`, raison: 'nouvelle_tache', id: t.id, title: t.title, impact: t.impact || null, dueDate: t.dueDate || null, date: t.createdAt }))
+  }
+  return (state.agentMissions || []).flatMap(m => {
+    const last = m.events?.at(-1)
+    const view = { id: m.id, title: m.title, type: m.type }
+    if (m.status === 'approuvee' && (!m.agent || m.agent === agent)) {
+      const date = m.updatedAt || m.createdAt
+      const raison = last?.type === 'corriger' ? 'a_corriger' : last?.type === 'relancer' ? 'relancee' : 'approuvee'
+      return [{ cle: `mission:${m.id}:${date}`, raison, ...view, date }]
+    }
+    // Réponse reçue et rien depuis : l'agent n'a pas encore repris.
+    if (m.status === 'en_cours' && m.agent === agent && last?.type === 'repondre') return [{ cle: `mission:${m.id}:${last.at}`, raison: 'reponse', ...view, date: last.at }]
+    return []
+  })
+}
+
 // Une tâche terminée par un agent ne compte pas dans l'XP ni les séries de l'humain.
 export function doneByAgent(task) {
   return !!task?.completedBy && task.completedBy !== 'me'

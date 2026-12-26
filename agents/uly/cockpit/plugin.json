@@ -2,7 +2,7 @@
   "name": "cockpit",
   "displayName": "Cockpit",
   "description": "Relie Uly au Cockpit : repère les tâches qu'un agent peut prendre, propose des missions, exécute celles qui sont approuvées et rend un brouillon à valider.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "spaces": ["work", "chat"],
   "settings": {
     "jeton": {
